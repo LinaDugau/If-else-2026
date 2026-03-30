@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block title %}Избранное — Трамплин{% endblock %}
+{% block content %}
+  <div class="container pt-0 pb-4" style="max-width: 1400px;" data-user-id="{% if user.is_authenticated %}{{ user.id }}{% else %}0{% endif %}" data-user-role="{% if user.is_authenticated %}{{ user.role }}{% else %}guest{% endif %}">
+    <div class="d-flex justify-content-between align-items-start mb-2" style="margin-top: 1.5rem;">
+      <div>
+        <h1 class="h3 mb-0">Избранное</h1>
+        {% if not user.is_authenticated %}
+        <p class="small text-muted mb-0 mt-1">Без входа список хранится только в этом браузере (localStorage).</p>
+        {% endif %}
+      </div>
+      <button type="button" class="btn btn-outline-danger btn-sm" id="clear-favorites-btn" onclick="clearFavorites()" style="display: none;">Очистить избранное</button>
+    </div>
+
+    {% if user.is_authenticated and user.role == 'student' %}
+      <div id="favorites-container">
+        <p class="text-muted">Загрузка избранного...</p>
+      </div>
+    {% elif not user.is_authenticated %}
+      <div id="favorites-container">
+        <p class="text-muted">Загрузка избранного...</p>
+      </div>
+    {% else %}
+      <div class="text-center py-5">
+        <div class="mb-3">
+          <div style="font-size: 48px;">🔍</div>
+        </div>
+        <h5>Раздел «Избранное» доступен соискателям</h5>
+        <p class="text-muted">
+          <a href="/users/login/">Войдите</a> в систему, чтобы просматривать избранные возможности
+        </p>
+        <a href="/users/login/" class="btn btn-primary">Войти</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <script>
+    const GUEST_FAVORITES_KEY = 'trampoline_favorite_opportunity_ids';
+
+    function readGuestFavorites() {
+      try {
+        const raw = localStorage.getItem(GUEST_FAVORITES_KEY);
+        if (!raw) return [];
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr.map(Number).filter((n) => !Number.isNaN(n)) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeGuestFavorites(ids) {
+      localStorage.setItem(GUEST_FAVORITES_KEY, JSON.stringify(ids));
+    }
+
+    const container = document.querySelector('.container[data-user-role]');
+    const USER_ID = container ? parseInt(container.dataset.userId, 10) : 0;
+    const USER_ROLE = container ? container.dataset.userRole : '';
+    let recommendedIds = [];
+
+    async function getRecommendedIds() {
+      if (USER_ROLE !== 'student') return [];
+      
+      try {
+        const response = await fetch('/api/recommendations/');
+        if (response.ok) {
+          const data = await response.json();
+          return (data.recommendations || []).map(r => r.id);
+        }
+      } catch (error) {
+        console.error('Error fetching recommendations:', error);
+      }
+      return [];
+    }
+
+    async function getFavorites() {
+      if (USER_ROLE === 'guest') {
+        const ids = readGuestFavorites();
+        if (ids.length === 0) return [];
+        const q = ids.join(',');
+        try {
+          const response = await fetch('/api/opportunities-by-ids/?ids=' + encodeURIComponent(q));
+          if (response.ok) {
+            const data = await response.json();
+            return data.favorites || [];
+          }
+        } catch (error) {
+          console.error('Error fetching guest favorites:', error);
+        }
+        return [];
+      }
+
+      if (USER_ROLE !== 'student') return [];
+
+      try {
+        const response = await fetch('/api/favorites/');
+        if (response.ok) {
+          const data = await response.json();
+          return data.favorites || [];
+        }
+      } catch (error) {
+        console.error('Error fetching favorites:', error);
+      }
+
+      return [];
+    }
+
+    async function removeFavorite(opportunityId) {
+      const id = Number(opportunityId);
+
+      if (USER_ROLE === 'guest') {
+        const ids = readGuestFavorites();
+        const idx = ids.indexOf(id);
+        if (idx > -1) ids.splice(idx, 1);
+        writeGuestFavorites(ids);
+        if (window.trampolineRefreshGuestFavBadge) window.trampolineRefreshGuestFavBadge();
+        renderFavorites();
+        return;
+      }
+
+      if (USER_ROLE !== 'student') return;
+
+      try {
+        const response = await fetch(`/api/favorites/toggle/${opportunityId}/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          }
+        });
+
+        if (response.ok) {
+          renderFavorites();
+        }
+      } catch (error) {
+        console.error('Error removing favorite:', error);
+      }
+    }
+
+    async function clearFavorites() {
+      if (!confirm('Очистить все избранное?')) return;
+
+      if (USER_ROLE === 'guest') {
+        writeGuestFavorites([]);
+        if (window.trampolineRefreshGuestFavBadge) window.trampolineRefreshGuestFavBadge();
+        renderFavorites();
+        return;
+      }
+
+      if (USER_ROLE !== 'student') return;
+
+      try {
+        const response = await fetch('/api/favorites/clear/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          }
+        });
+
+        if (response.ok) {
+          renderFavorites();
+        }
+      } catch (error) {
+        console.error('Error clearing favorites:', error);
+      }
+    }
+
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    function createOpportunityCard(opp) {
+      const salaryText = opp.salary_min || opp.salary_max 
+        ? `${opp.salary_min || ''}${opp.salary_min && opp.salary_max ? ' – ' : ''}${opp.salary_max || ''} ₽/мес`
+        : 'Зарплата не указана';
+
+      const tagsHtml = opp.tags && opp.tags.length > 0
+        ? `<div class="home-opportunity-divider"></div>
+           <div class="home-opportunity-tags">
+             ${opp.tags.map(tag => `<span class="home-chip">${tag}</span>`).join('')}
+           </div>`
+        : '';
+
+      const isRecommended = recommendedIds.includes(opp.id);
+      const recommendedClass = isRecommended ? ' recommended-opportunity' : '';
+      const recommendedBadge = isRecommended ? '<span class="home-opportunity-recommended-badge">Рекомендуем вам</span>' : '';
+
+      const logoHtml = opp.company_logo 
+        ? `<img src="${opp.company_logo}" alt="${opp.company}" class="home-opportunity-logo">`
+        : '';
+
+      const ratingHtml = opp.company_rating_avg && opp.company_rating_count
+        ? `<span class="home-company-rating">(<svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21L12 17.77L5.82 21L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="#FFC107"></path></svg> ${opp.company_rating_avg} из 5)</span>`
+        : '';
+
+      return `
+        <div class="col-md-6 col-lg-4">
+          <div class="home-opportunity-card${recommendedClass}">
+            <div class="home-opportunity-top">
+              <div class="d-flex gap-2 align-items-center">
+                <span class="home-opportunity-type-pill" data-type="${opp.type_display}">${opp.type_display}</span>
+                ${recommendedBadge}
+              </div>
+              <div class="home-opportunity-actions">
+                <button type="button" class="btn home-fav-circle fav-btn btn-warning" data-opp-id="${opp.id}" onclick="removeFavorite(${opp.id})" title="Убрать из избранного" aria-label="Избранное">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21L12 17.77L5.82 21L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="currentColor"></path>
+                  </svg>
+                </button>
+                ${USER_ROLE === 'student' ? `
+                <button type="button" class="btn btn-link home-share-circle share-open" data-bs-toggle="modal" data-bs-target="#shareModal" data-opp-id="${opp.id}" data-opp-title="${opp.title}" aria-label="Поделиться">
+                  <svg width="16" height="16" viewBox="0 0 15.2754 12.2527" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <g>
+                      <path d="M14 6L14 4C14 3.29785 13.8383 2.60808 13.5311 2C13.2239 1.39192 12.7821 0.886972 12.25 0.535898C11.7179 0.184825 11.1144 0 10.5 0L0 0" fill-rule="nonzero" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" transform="matrix(-1,0,0,1,14.625,5.62769)"></path>
+                      <path d="M4.375 10L0 5L4.375 0" fill-rule="nonzero" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" transform="matrix(-1,0,0,1,14.625,0.627686)"></path>
+                    </g>
+                  </svg>
+                </button>
+                ` : ''}
+              </div>
+            </div>
+            <div class="home-opportunity-content">
+              <div class="home-opportunity-main">
+                ${logoHtml}
+                <div class="flex-grow-1">
+                  <div class="home-opportunity-title-row">
+                    <a class="home-opportunity-title" href="/opportunities/${opp.id}/">${opp.title}</a>
+                  </div>
+                  <div class="home-opportunity-meta">${opp.company} · ${opp.city} ${ratingHtml}</div>
+                  <div class="home-opportunity-salary">${salaryText}</div>
+                </div>
+              </div>
+              <div class="home-opportunity-divider"></div>
+              <div class="home-opportunity-desc">${opp.description}</div>
+              ${tagsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function renderFavorites() {
+      const el = document.getElementById('favorites-container');
+      const clearBtn = document.getElementById('clear-favorites-btn');
+      if (!el) return;
+
+      // Получаем рекомендации для студентов
+      if (USER_ROLE === 'student') {
+        recommendedIds = await getRecommendedIds();
+        console.log('Recommended IDs:', recommendedIds);
+      }
+
+      const favorites = await getFavorites();
+      console.log('Favorites:', favorites);
+
+      if (favorites.length === 0) {
+        if (clearBtn) clearBtn.style.display = 'none';
+        el.innerHTML = `
+          <div class="text-center py-5">
+            <div class="mb-3">
+              <div style="font-size: 48px;">🔍</div>
+            </div>
+            <h5>Избранного пока нет</h5>
+            <p class="text-muted">
+              Добавляйте возможности в избранное, чтобы они отображались здесь
+            </p>
+            <a href="/" class="btn btn-primary">На главную</a>
+          </div>
+        `;
+        return;
+      }
+
+      if (clearBtn) clearBtn.style.display = 'inline-block';
+
+      el.innerHTML = '<div class="row g-3 mt-2" id="favorites-grid"></div>';
+      const grid = document.getElementById('favorites-grid');
+
+      for (const opp of favorites) {
+        grid.innerHTML += createOpportunityCard(opp);
+      }
+
+      if (grid && grid.children.length === 0) {
+        el.innerHTML = '<p class="text-muted">Не удалось загрузить избранные возможности</p>';
+      }
+    }
+
+    if (USER_ROLE === 'student' || USER_ROLE === 'guest') {
+      document.addEventListener('DOMContentLoaded', renderFavorites);
+    }
+  </script>
+{% endblock %}

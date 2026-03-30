@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Рекомендации — Трамплин{% endblock %}
+{% block content %}
+  <div class="container pt-3 pb-4" style="max-width: 1400px;" data-user-id="{% if user.is_authenticated %}{{ user.id }}{% else %}0{% endif %}" data-user-role="{% if user.is_authenticated %}{{ user.role }}{% else %}guest{% endif %}" data-favorites="{% if user.is_authenticated and user.role == 'student' %}{{ favorite_opportunities|safe }}{% else %}[]{% endif %}">
+    {% if error %}
+      <div class="alert alert-warning">
+        {{ error }}
+      </div>
+    {% else %}
+      <div class="mb-4">
+        <h1 class="h3 mb-3">Персональные рекомендации</h1>
+      </div>
+
+      {% if recommended_opportunities %}
+        <style>
+          .recommendation-card {
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(255, 193, 7, 0.2);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+          }
+          .recommendation-card:hover {
+            box-shadow: 0 6px 16px rgba(255, 193, 7, 0.35);
+            transform: translateY(-2px);
+          }
+          .rec-badge-blue {
+            background: #2B7FD4;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-block;
+          }
+          .rec-badge-yellow {
+            background: #FFC107;
+            color: #333;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-block;
+          }
+          .rec-title {
+            color: #D97706;
+            font-size: 18px;
+            font-weight: 600;
+            text-decoration: none;
+            display: block;
+            margin: 0 0 8px 0;
+          }
+          .rec-title:hover {
+            color: #B45309;
+          }
+          .rec-company {
+            color: #374151;
+            font-size: 14px;
+            margin-bottom: 4px;
+          }
+          .rec-salary {
+            color: #111827;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+          }
+          .rec-description {
+            color: #4B5563;
+            font-size: 14px;
+            line-height: 1.5;
+            margin: auto 0 12px 0;
+            border-top: 1px dashed #D1D5DB;
+            padding-top: 12px;
+          }
+          .rec-tag {
+            background: #6B7280;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            display: inline-block;
+            margin-right: 6px;
+            margin-bottom: 6px;
+          }
+          .rec-tags-wrapper {
+            border-top: 1px dashed #D1D5DB;
+            padding-top: 12px;
+            margin-top: auto;
+          }
+          .rec-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+          }
+          .rec-icon-btn:hover {
+            transform: scale(1.1);
+          }
+          .rec-icon-btn.favorite-active {
+            background: transparent;
+          }
+        </style>
+        
+        <div class="row g-3">
+          {% for opp in recommended_opportunities %}
+            <div class="col-md-6">
+            <div class="recommendation-card">
+              <div class="d-flex justify-content-between align-items-center mb-0">
+                <div class="d-flex gap-2 align-items-center">
+                  <span class="rec-badge-blue">{{ opp.get_type_display }}</span>
+                  <span class="rec-badge-yellow">Рекомендуем вам</span>
+                </div>
+                <div class="d-flex flex-row gap-1">
+                  <button type="button" class="btn btn-outline-warning home-fav-circle fav-btn" data-opp-id="{{ opp.id }}" onclick="toggleFavorite({{ opp.id }})" title="Добавить в избранное" aria-label="Избранное">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21L12 17.77L5.82 21L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="currentColor"></path>
+                      </svg>
+                    </button>
+                  <button class="rec-icon-btn" title="Поделиться">
+                    <svg viewBox="0 0 15.2754 12.2527" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="18" height="18" fill="none" customFrame="#000000">
+                      <g id="Группа 178">
+                        <path id="Вектор 266" d="M14 6L14 4C14 3.29785 13.8383 2.60808 13.5311 2C13.2239 1.39192 12.7821 0.886972 12.25 0.535898C11.7179 0.184825 11.1144 0 10.5 0L0 0" fill-rule="nonzero" stroke="rgb(96,162,226)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.250000" transform="matrix(-1,0,0,1,14.625,5.62769)" />
+                        <path id="Вектор 267" d="M4.375 10L0 5L4.375 0" fill-rule="nonzero" stroke="rgb(96,162,226)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.250000" transform="matrix(-1,0,0,1,14.625,0.627686)" />
+                      </g>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              
+              <a class="rec-title" href="/opportunities/{{ opp.id }}/">{{ opp.title }}</a>
+              
+              <div class="rec-company">{{ opp.company.name }} - {{ opp.city }}</div>
+              
+              {% if opp.salary_min or opp.salary_max %}
+                <div class="rec-salary">
+                  {% if opp.salary_min and opp.salary_max %}
+                    {{ opp.salary_min }}-{{ opp.salary_max }} ₽/мес
+                  {% elif opp.salary_min %}
+                    от {{ opp.salary_min }} ₽/мес
+                  {% elif opp.salary_max %}
+                    до {{ opp.salary_max }} ₽/мес
+                  {% endif %}
+                </div>
+              {% endif %}
+              
+              <div class="rec-description">
+                {{ opp.description|truncatechars:100 }}
+              </div>
+              
+              {% if opp.tags.all %}
+                <div class="rec-tags-wrapper">
+                  <div class="d-flex flex-wrap">
+                    {% for t in opp.tags.all %}
+                      <span class="rec-tag">{{ t.name }}</span>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center py-5">
+          <div class="mb-3">
+            <div style="font-size: 48px;">🔍</div>
+          </div>
+          <h5>Рекомендаций пока нет</h5>
+          <p class="text-muted">
+            Добавьте навыки в профиле или просмотрите все вакансии на главной странице
+          </p>
+          <a href="/" class="btn btn-primary">На главную</a>
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <script>
+    // Глобальные переменные для функций
+    let USER_ID, USER_ROLE, favoriteOpportunities;
+    
+    // Глобальная функция для избранного
+    async function toggleFavorite(opportunityId) {
+      if (USER_ROLE !== 'student') {
+        console.log('Not a student: ' + USER_ROLE);
+        return;
+      }
+      
+      try {
+        const response = await fetch(`/api/favorites/toggle/${opportunityId}/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Toggle favorite response:', data);
+          
+          const button = document.querySelector(`button[data-opp-id="${opportunityId}"]`);
+          if (button) {
+            const svg = button.querySelector('svg path');
+            if (data.is_favorite) {
+              button.classList.add('active');
+              button.title = 'Убрать из избранного';
+            } else {
+              button.classList.remove('active');
+              button.title = 'Добавить в избранное';
+            }
+          }
+        } else {
+          console.error('Failed to toggle favorite:', response.status, response.statusText);
+        }
+      } catch (error) {
+        console.error('Error toggling favorite:', error);
+      }
+    }
+
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const container = document.querySelector('[data-user-role]');
+      if (container) {
+        USER_ID = parseInt(container.dataset.userId);
+        USER_ROLE = container.dataset.userRole;
+        favoriteOpportunities = JSON.parse(container.dataset.favorites || '[]');
+        
+        favoriteOpportunities.forEach(opportunityId => {
+          const button = document.querySelector(`button[data-opp-id="${opportunityId}"]`);
+          if (button) {
+            button.classList.add('active');
+            button.title = 'Убрать из избранного';
+          }
+        });
+      }
+    });
+  </script>
+{% endblock %}

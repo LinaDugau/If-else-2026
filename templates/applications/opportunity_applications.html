@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Отклики на вакансию — Трамплин{% endblock %}
+{% block content %}
+  <div class="container pt-0 pb-4" style="max-width: 1100px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h1 class="h4 mb-0">Отклики:</h1>
+      <a class="btn" href="/applications/employer/" style="background: #60A2E2; color: white; border: none; padding: 8px 24px; border-radius: 8px;">Назад</a>
+    </div>
+
+    {% if student_referrals %}
+    <div class="card mb-3" style="background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: none;">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Рекомендации студентов</h2>
+        <p class="small text-muted mb-3">Другие соискатели порекомендовали кандидатов на эту вакансию.</p>
+        <div class="list-group list-group-flush">
+          {% for ref in student_referrals %}
+          <div class="list-group-item" style="border: none;">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+              <div>
+                <span class="fw-semibold">{{ ref.referrer.username }}</span>{% include "includes/user_blocked_badge.html" with blocked_user=ref.referrer only %}
+                <span class="text-muted">рекомендует</span>
+                <a href="/users/profile/{{ ref.referred.id }}/">{{ ref.referred.username }}</a>{% include "includes/user_blocked_badge.html" with blocked_user=ref.referred only %}
+                {% if ref.referred.full_name %}<span class="text-muted small">({{ ref.referred.full_name }})</span>{% endif %}
+              </div>
+              <span class="text-muted small">{{ ref.created_at|date:"d.m.Y H:i" }}</span>
+            </div>
+            {% if ref.note %}
+            <div class="small text-muted mt-2">{{ ref.note }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Search Filters -->
+    <div class="mb-4">
+      <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label" style="color: #374151; font-size: 14px; font-weight: 500;">Поиск по откликам и вакансиям</label>
+          <input type="text" name="q" class="form-control" placeholder="Логин, имя, email, название вакансии, описание, город" value="{{ request.GET.q }}" style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px;">
+          <div class="form-text" style="color: #9CA3AF; font-size: 12px;">Поиск идет по полям соискателя и карточки вакансии (полнотекстово по подстроке)</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" style="color: #374151; font-size: 14px; font-weight: 500;">Статус</label>
+          <select name="status" class="form-select" style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px;">
+            <option value="">Все (кроме отклоненных)</option>
+            <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Ожидание</option>
+            <option value="accepted" {% if request.GET.status == 'accepted' %}selected{% endif %}>Принят</option>
+            <option value="rejected" {% if request.GET.status == 'rejected' %}selected{% endif %}>Отклонен</option>
+            <option value="reserve" {% if request.GET.status == 'reserve' %}selected{% endif %}>В резерве</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn" style="background: #60A2E2; color: white; border: none; padding: 10px 32px; border-radius: 8px; font-weight: 500;">Найти</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Applications Table -->
+    <div class="card" style="background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: none;">
+      <div class="card-body p-0">
+        {% if applications %}
+          <!-- Table Header -->
+          <div class="row g-0 py-3 px-4 border-bottom" style="background: #F9FAFB;">
+            <div class="col-4">
+              <span class="fw-semibold" style="color: #374151; font-size: 14px;">Соискатель</span>
+            </div>
+            <div class="col-4">
+              <span class="fw-semibold" style="color: #374151; font-size: 14px;">Возможность</span>
+            </div>
+            <div class="col-4">
+              <span class="fw-semibold" style="color: #374151; font-size: 14px;">Статус</span>
+            </div>
+          </div>
+          
+          <!-- Table Body -->
+          <div class="list-group list-group-flush">
+            {% for app in applications %}
+              <div class="list-group-item py-3 px-4" style="border: none; border-bottom: 1px solid #F3F4F6;">
+                <div class="row g-0 align-items-center">
+                  <!-- Applicant Column -->
+                  <div class="col-4">
+                    <div class="d-flex align-items-center gap-3">
+                      {% if app.user.avatar %}
+                        <img src="{{ app.user.avatar.url }}" alt="{{ app.user.username }}" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                      {% else %}
+                        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                          <span class="text-white" style="font-size: 14px;">{{ app.user.username.0|upper }}</span>
+                        </div>
+                      {% endif %}
+                      <div>
+                        <a href="/users/profile/{{ app.user.id }}/" style="color: #60A2E2; text-decoration: none; font-size: 14px; font-weight: 500;">{{ app.user.username }}</a>
+                        {% if app.user.full_name %}<div class="text-muted" style="font-size: 13px;">{{ app.user.full_name }}</div>{% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Opportunity Column -->
+                  <div class="col-4">
+                    <a href="/opportunities/{{ opportunity.id }}/" style="color: #60A2E2; text-decoration: none; font-size: 14px;">{{ opportunity.title }}</a>
+                  </div>
+                  
+                  <!-- Status Column -->
+                  <div class="col-4">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <span class="badge rounded-pill" style="background: {% if app.status == 'accepted' %}#198754{% elif app.status == 'pending' %}#F59E0B{% elif app.status == 'rejected' %}#DC2626{% else %}#6B7280{% endif %}; color: white; font-size: 12px; padding: 6px 12px;">{{ app.get_status_display }}</span>
+                      
+                      <form class="d-flex gap-2" method="post" action="/applications/employer/application/{{ app.id }}/update/" style="margin: 0;">
+                        {% csrf_token %}
+                        <select class="form-select form-select-sm" name="status" style="max-width: 140px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; font-size: 13px;">
+                          <option value="pending" {% if app.status == 'pending' %}selected{% endif %}>Ожидание</option>
+                          <option value="accepted" {% if app.status == 'accepted' %}selected{% endif %}>Принят</option>
+                          <option value="rejected" {% if app.status == 'rejected' %}selected{% endif %}>Отклонен</option>
+                          <option value="reserve" {% if app.status == 'reserve' %}selected{% endif %}>В резерве</option>
+                        </select>
+                        <button class="btn btn-sm" type="submit" style="background: #60A2E2; color: white; border: none; border-radius: 8px; padding: 6px 16px; font-size: 13px;">Сохранить</button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="p-4 text-center">
+            <p class="text-muted mb-0">Нет откликов</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

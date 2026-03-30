@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}Кабинет работодателя — Трамплин{% endblock %}
+{% block content %}
+  <div class="container pt-0 pb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h1 class="h4 mb-1">Кабинет работодателя</h1>
+        <div class="text-muted small">Компания: {{ company.name }}</div>
+      </div>
+    </div>
+
+    {% if not can_manage_opportunities %}
+      <div class="alert alert-warning mt-3 mb-0">
+        Создание и редактирование возможностей доступно только после верификации компании.
+      </div>
+    {% endif %}
+
+    <div class="row g-3 mt-2">
+      <div class="col-12 col-lg-4">
+        <!-- Profile Card -->
+        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+          <div class="card-body text-center">
+            <div class="d-flex justify-content-center mb-3">
+              {% if company.logo %}
+                <img src="{{ company.logo.url }}" alt="{{ company.name }}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 12px;">
+              {% else %}
+                <div style="width: 80px; height: 80px; border-radius: 12px; background: #F3F4F6; display: flex; align-items: center; justify-content: center; font-size: 32px; color: #6B7280; font-weight: 500;">
+                  {{ company.name.0|upper }}
+                </div>
+              {% endif %}
+            </div>
+            <h5 class="card-title mb-1">{{ company.name }}</h5>
+            <p class="text-muted small mb-3">Работодатель</p>
+            <div class="text-center mb-3">
+              {% if company.verified %}
+                <span class="badge text-bg-success">Верифицировано</span>
+              {% elif company.verification_requested %}
+                <span class="badge text-bg-warning">На проверке</span>
+              {% elif company.verification_rejected %}
+                <span class="badge text-bg-danger">Отклонено</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Не верифицировано</span>
+              {% endif %}
+            </div>
+            <button type="button" class="btn w-100" style="background: #60A2E2; color: white; border-radius: 8px; padding: 6px 12px; font-size: 13px;" data-bs-toggle="modal" data-bs-target="#editCompanyModal">
+              Редактировать
+            </button>
+            {% if not company.verified and not company.verification_requested %}
+              <form method="post" action="/employer/request-verification/" class="mt-2">
+                {% csrf_token %}
+                <button class="btn btn-warning w-100" type="submit" style="font-size: 13px;">Запросить верификацию</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-8">
+        <!-- Profile Info Card -->
+        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+          <div class="card-body">
+            <h6 class="card-title mb-2">Профиль</h6>
+            <div class="row g-3">
+              {% if company.description %}
+              <div class="col-12">
+                <div class="text-muted small mb-1">Описание</div>
+                <div>{{ company.description|linebreaks }}</div>
+              </div>
+              {% endif %}
+              {% if company.website %}
+              <div class="col-12 col-md-6">
+                <div class="text-muted small mb-1">Сайт</div>
+                <div><a href="{{ company.website }}" target="_blank" rel="noopener" style="color: #60A2E2;">{{ company.website }}</a></div>
+              </div>
+              {% endif %}
+              {% if company.city %}
+              <div class="col-12 col-md-6">
+                <div class="text-muted small mb-1">Город</div>
+                <div>{{ company.city }}</div>
+              </div>
+              {% endif %}
+              {% if company.corporate_email %}
+              <div class="col-12 col-md-6">
+                <div class="text-muted small mb-1">Корпоративная почта</div>
+                <div>{{ company.corporate_email }}</div>
+              </div>
+              {% endif %}
+              {% if company.inn %}
+              <div class="col-12 col-md-6">
+                <div class="text-muted small mb-1">ИНН</div>
+                <div>{{ company.inn }}</div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="card border-0 shadow-sm" id="opportunities" style="border-radius: 16px; padding: 32px;">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="fw-semibold" style="font-size: 20px; font-weight: 600; color: #111827;">Мои возможности</div>
+            <a href="/employer/opportunities/new/" class="btn" style="background: #60A2E2; color: white; border: none; border-radius: 8px; padding: 8px 16px; font-size: 14px; font-weight: 500;">
+              Создать
+            </a>
+          </div>
+          
+          <p class="small text-muted mb-3" style="color: #6B7280; font-size: 14px;">
+            На главной и на карте — только «Одобрено» и не закрытые вами карточки.
+            Для опубликованной возможности можно нажать «Закрыть набор», если люди набраны или позиция неактуальна — она пропадёт с витрины, отклики новые будут недоступны.
+            Черновики остаются в этом списке только для вас.
+          </p>
+
+          <div class="list-group list-group-flush" style="padding: 0;">
+            {% for o in opportunities %}
+              <div class="list-group-item" style="border: none; padding: 16px 0; border-bottom: 1px solid #E5E7EB;">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                  <div class="d-flex align-items-start gap-3" style="flex: 1;">
+                    {% if company.logo %}
+                      <img src="{{ company.logo.url }}" alt="{{ company.name }}" class="rounded" style="width: 48px; height: 48px; object-fit: cover; border-radius: 8px;">
+                    {% endif %}
+                    <div style="flex: 1;">
+                      <div style="font-weight: 600; color: #111827; margin-bottom: 4px;">{{ o.title }}</div>
+                      <div style="color: #6B7280; font-size: 14px; margin-bottom: 8px;">{{ o.get_type_display }} · {{ o.get_format_display }} · {{ o.city }}</div>
+                      <div class="d-flex gap-2 flex-wrap">
+                        {% if o.status == 'approved' and o.is_closed_by_employer %}
+                          <span class="badge" style="background: #374151; color: white;">Набор закрыт</span>
+                        {% elif o.status == 'approved' and o.is_scheduled_pending %}
+                          <span class="badge" style="background: #0EA5E9; color: white;">Запланировано</span>
+                          {% timezone "UTC" %}
+                          <span class="text-muted small js-scheduled-local" data-utc="{{ o.scheduled_publish_at|date:'c' }}" title="Время на вашем устройстве (браузер)"></span>
+                          {% endtimezone %}
+                        {% elif o.status == 'approved' %}
+                          <span class="badge" style="background: #10B981; color: white;">Одобрено</span>
+                        {% elif o.status == 'draft' %}
+                          <span class="badge" style="background: #6B7280; color: white;">Черновик</span>
+                        {% elif o.status == 'pending' %}
+                          <span class="badge" style="background: #F59E0B; color: white;">На проверке</span>
+                        {% elif o.status == 'rejected' %}
+                          <span class="badge" style="background: #EF4444; color: white;">Отклонено</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  {% if can_manage_opportunities %}
+                    <div class="d-flex align-items-center gap-2" style="align-self: center;">
+                      <a href="/employer/opportunities/{{ o.id }}/edit/" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #C8C8C8; text-decoration: none;">
+                      <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20" height="20" fill="none">
+                        <rect id="svg 27" width="20" height="20" x="0" y="0" />
+                        <path id="Вектор 248" d="M8.0599 3.44663C8.09648 3.06179 8.24663 2.6965 8.49126 2.39717C8.73589 2.09784 9.06397 1.87797 9.43383 1.7655C9.80369 1.65303 10.1986 1.65303 10.5685 1.76551C10.9383 1.87797 11.2664 2.09784 11.5111 2.39717C11.7557 2.6965 11.9058 3.06179 11.9424 3.44663C11.97 3.75868 12.0724 4.05948 12.2409 4.32358C12.4093 4.58768 12.639 4.80731 12.9103 4.96386C13.1816 5.12042 13.4867 5.2093 13.7997 5.22298C14.1126 5.23667 14.4243 5.17475 14.7082 5.04247C15.0595 4.88298 15.4502 4.83128 15.8309 4.8939C16.2116 4.95653 16.5651 5.13067 16.8468 5.3943C17.1285 5.65792 17.3257 5.99917 17.4133 6.37487C17.501 6.75058 17.4753 7.14385 17.3394 7.50492C17.2035 7.86599 16.9635 8.17864 16.6499 8.4033C16.3936 8.58317 16.1843 8.82214 16.0398 9.09999C15.8954 9.37783 15.8199 9.68639 15.8199 9.99955C15.8199 10.3127 15.8954 10.6213 16.0398 10.8991C16.1843 11.177 16.3936 11.4159 16.6499 11.5958C16.9635 11.8205 17.2035 12.1331 17.3394 12.4942C17.4753 12.8553 17.501 13.2485 17.4133 13.6242C17.3257 13.9999 17.1285 14.3412 16.8468 14.6048C16.5651 14.8684 16.2116 15.0426 15.8309 15.1052C15.4502 15.1678 15.0595 15.1161 14.7082 14.9566C14.4243 14.8244 14.1126 14.7624 13.7997 14.7761C13.4867 14.7898 13.1816 14.8787 12.9103 15.0352C12.639 15.1918 12.4093 15.4114 12.2409 15.6755C12.0724 15.9396 11.97 16.2404 11.9424 16.5525C11.9058 16.9373 11.7557 17.3026 11.5111 17.6019C11.2664 17.9013 10.9383 18.1211 10.5685 18.2336C10.1986 18.3461 9.80369 18.3461 9.43383 18.2336C9.06397 18.1211 8.73589 17.9013 8.49126 17.6019C8.24663 17.3026 8.09648 16.9373 8.0599 16.5525C8.03236 16.2403 7.92999 15.9394 7.76146 15.6752C7.59293 15.411 7.36322 15.1913 7.09177 15.0347C6.82032 14.8782 6.51513 14.7893 6.20205 14.7757C5.88898 14.7621 5.57724 14.8242 5.29324 14.9566C4.94195 15.1161 4.55124 15.1678 4.17056 15.1052C3.78988 15.0426 3.43633 14.8684 3.15465 14.6048C2.87297 14.3412 2.67581 13.9999 2.58814 13.6242C2.50046 13.2485 2.52619 12.8552 2.66209 12.4942C2.79799 12.1331 3.03794 11.8205 3.35157 11.5958C3.60792 11.4159 3.81718 11.177 3.96165 10.8991C4.10611 10.6213 4.18153 10.3127 4.18153 9.99955C4.18153 9.68639 4.10611 9.37783 3.96165 9.09999C3.81718 8.82214 3.60792 8.58317 3.35157 8.4033C3.03837 8.17852 2.79883 7.86595 2.66321 7.50509C2.52758 7.14423 2.50196 6.75126 2.58959 6.37584C2.67721 6.00042 2.87415 5.6594 3.15551 5.39586C3.43688 5.13233 3.79004 4.9581 4.17038 4.8952C4.55072 4.8323 4.94118 4.88355 5.29241 5.04247C5.57637 5.17475 5.88802 5.23667 6.20099 5.22298C6.51395 5.2093 6.81901 5.12042 7.09035 4.96386C7.36169 4.80731 7.59132 4.58768 7.75979 4.32358C7.92827 4.05948 8.03064 3.75868 8.05824 3.44663" fill-rule="nonzero" stroke="#848484" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+                        <circle id="Эллипс 39" cx="10" cy="10" r="2.5" stroke="#848484" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+                      </svg>
+                    </a>
+                      {% if o.status == 'approved' and not o.is_scheduled_pending %}
+                        <form method="post" action="{% url 'employer_opportunity_toggle_closed' o.id %}" class="m-0">
+                          {% csrf_token %}
+                          {% if o.is_closed_by_employer %}
+                            <button type="submit" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #67C89B; border: none;">
+                              <svg viewBox="0 0 20 22.0093" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20" height="22.009277" fill="none">
+                                <g id="Группа 180">
+                                  <rect id="Прямоугольник 91" width="18.000000" height="11.000000" x="1.000000" y="10.009277" rx="2.000000" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000" />
+                                  <path id="Вектор 268" d="M5 10.0094L5 6.00942C4.99901 5.02153 5.29068 4.05548 5.83821 3.2332C6.38574 2.41092 7.16458 1.76927 8.07644 1.38921C8.9883 1.00916 9.99231 0.907744 10.9618 1.09777C11.9312 1.28779 12.8226 1.76073 13.5235 2.45691C14.2244 3.15308 14.7034 4.04128 14.9 5.00942" fill-rule="nonzero" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000" />
+                                </g>
+                              </svg>
+                            </button>
+                          {% else %}
+                            <button type="submit" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #E4A1A3; border: none;" onclick="return confirm('Закрыть набор? Карточка исчезнет с главной и карты, новые отклики будут недоступны.');">
+                              <svg viewBox="0 0 20 22.0078" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20" height="22.007812" fill="none">
+                                <g id="Группа 181">
+                                  <rect id="Прямоугольник 92" width="18.000000" height="11.000000" x="1.000000" y="10.007812" rx="2.000000" stroke="#D22D33" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000" />
+                                  <path id="Вектор 269" d="M5 10.0078L5 6.00781C5 4.95192 5.33427 3.92312 5.95492 3.06889C6.57556 2.21465 7.4507 1.57882 8.45491 1.25253C9.45913 0.92624 10.5409 0.92624 11.5451 1.25253C12.5493 1.57882 13.4244 2.21465 14.0451 3.06889C14.6657 3.92313 15 4.95192 15 6.00781L15 10.0078" fill-rule="nonzero" stroke="#D22D33" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000" />
+                                </g>
+                              </svg>
+                            </button>
+                          {% endif %}
+                        </form>
+                      {% elif o.status == 'approved' and o.is_scheduled_pending %}
+                        <button type="button" disabled style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #C8C8C8; border: none; cursor: not-allowed;" title="После публикации на витрине">
+                          <svg viewBox="0 0 20 22.0078" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20" height="22.007812" fill="none">
+                            <g id="Группа 181">
+                              <rect id="Прямоугольник 92" width="18.000000" height="11.000000" x="1.000000" y="10.007812" rx="2.000000" stroke="#848484" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000" />
+                              <path id="Вектор 269" d="M5 10.0078L5 6.00781C5 4.95192 5.33427 3.92312 5.95492 3.06889C6.57556 2.21465 7.4507 1.57882 8.45491 1.25253C9.45913 0.92624 10.5409 0.92624 11.5451 1.25253C12.5493 1.57882 13.4244 2.21465 14.0451 3.06889C14.6657 3.92313 15 4.95192 15 6.00781L15 10.0078" fill-rule="nonzero" stroke="#848484" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000" />
+                            </g>
+                          </svg>
+                        </button>
+                      {% endif %}
+                    </div>
+                  {% else %}
+                    <button type="button" disabled style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: #C8C8C8; border: none; cursor: not-allowed;">
+                      <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20" height="20" fill="none">
+                        <rect id="svg 27" width="20" height="20" x="0" y="0" />
+                        <path id="Вектор 248" d="M8.0599 3.44663C8.09648 3.06179 8.24663 2.6965 8.49126 2.39717C8.73589 2.09784 9.06397 1.87797 9.43383 1.7655C9.80369 1.65303 10.1986 1.65303 10.5685 1.76551C10.9383 1.87797 11.2664 2.09784 11.5111 2.39717C11.7557 2.6965 11.9058 3.06179 11.9424 3.44663C11.97 3.75868 12.0724 4.05948 12.2409 4.32358C12.4093 4.58768 12.639 4.80731 12.9103 4.96386C13.1816 5.12042 13.4867 5.2093 13.7997 5.22298C14.1126 5.23667 14.4243 5.17475 14.7082 5.04247C15.0595 4.88298 15.4502 4.83128 15.8309 4.8939C16.2116 4.95653 16.5651 5.13067 16.8468 5.3943C17.1285 5.65792 17.3257 5.99917 17.4133 6.37487C17.501 6.75058 17.4753 7.14385 17.3394 7.50492C17.2035 7.86599 16.9635 8.17864 16.6499 8.4033C16.3936 8.58317 16.1843 8.82214 16.0398 9.09999C15.8954 9.37783 15.8199 9.68639 15.8199 9.99955C15.8199 10.3127 15.8954 10.6213 16.0398 10.8991C16.1843 11.177 16.3936 11.4159 16.6499 11.5958C16.9635 11.8205 17.2035 12.1331 17.3394 12.4942C17.4753 12.8553 17.501 13.2485 17.4133 13.6242C17.3257 13.9999 17.1285 14.3412 16.8468 14.6048C16.5651 14.8684 16.2116 15.0426 15.8309 15.1052C15.4502 15.1678 15.0595 15.1161 14.7082 14.9566C14.4243 14.8244 14.1126 14.7624 13.7997 14.7761C13.4867 14.7898 13.1816 14.8787 12.9103 15.0352C12.639 15.1918 12.4093 15.4114 12.2409 15.6755C12.0724 15.9396 11.97 16.2404 11.9424 16.5525C11.9058 16.9373 11.7557 17.3026 11.5111 17.6019C11.2664 17.9013 10.9383 18.1211 10.5685 18.2336C10.1986 18.3461 9.80369 18.3461 9.43383 18.2336C9.06397 18.1211 8.73589 17.9013 8.49126 17.6019C8.24663 17.3026 8.09648 16.9373 8.0599 16.5525C8.03236 16.2403 7.92999 15.9394 7.76146 15.6752C7.59293 15.411 7.36322 15.1913 7.09177 15.0347C6.82032 14.8782 6.51513 14.7893 6.20205 14.7757C5.88898 14.7621 5.57724 14.8242 5.29324 14.9566C4.94195 15.1161 4.55124 15.1678 4.17056 15.1052C3.78988 15.0426 3.43633 14.8684 3.15465 14.6048C2.87297 14.3412 2.67581 13.9999 2.58814 13.6242C2.50046 13.2485 2.52619 12.8552 2.66209 12.4942C2.79799 12.1331 3.03794 11.8205 3.35157 11.5958C3.60792 11.4159 3.81718 11.177 3.96165 10.8991C4.10611 10.6213 4.18153 10.3127 4.18153 9.99955C4.18153 9.68639 4.10611 9.37783 3.96165 9.09999C3.81718 8.82214 3.60792 8.58317 3.35157 8.4033C3.03837 8.17852 2.79883 7.86595 2.66321 7.50509C2.52758 7.14423 2.50196 6.75126 2.58959 6.37584C2.67721 6.00042 2.87415 5.6594 3.15551 5.39586C3.43688 5.13233 3.79004 4.9581 4.17038 4.8952C4.55072 4.8323 4.94118 4.88355 5.29241 5.04247C5.57637 5.17475 5.88802 5.23667 6.20099 5.22298C6.51395 5.2093 6.81901 5.12042 7.09035 4.96386C7.36169 4.80731 7.59132 4.58768 7.75979 4.32358C7.92827 4.05948 8.03064 3.75868 8.05824 3.44663" fill-rule="nonzero" stroke="#848484" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+                        <circle id="Эллипс 39" cx="10" cy="10" r="2.5" stroke="#848484" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+                      </svg>
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+            {% empty %}
+              <div class="text-center py-5" style="color: #6B7280;">
+                <div style="font-size: 48px; margin-bottom: 16px; opacity: 0.3;">📋</div>
+                <div style="font-size: 16px;">Пока нет возможностей</div>
+                <div style="font-size: 14px; margin-top: 8px;">Создайте первую возможность для привлечения талантов</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Модальное окно редактирования компании -->
+  <div class="modal fade" id="editCompanyModal" tabindex="-1" aria-labelledby="editCompanyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="editCompanyModalLabel">Редактировать компанию</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <div class="modal-body">
+          <form method="post" enctype="multipart/form-data" id="editCompanyForm">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Логотип компании</label>
+              {% if company.logo %}
+                <div class="mb-2">
+                  <img src="{{ company.logo.url }}" alt="Логотип {{ company.name }}" class="img-thumbnail" style="max-height: 100px;">
+                </div>
+              {% endif %}
+              {{ form.logo }}
+              <div class="text-danger small">{{ form.logo.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Название</label>
+              {{ form.name }}
+              <div class="text-danger small">{{ form.name.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Описание</label>
+              {{ form.description }}
+              <div class="text-danger small">{{ form.description.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Сайт</label>
+              {{ form.website }}
+              <div class="text-danger small">{{ form.website.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Корпоративная почта</label>
+              {{ form.corporate_email }}
+              <div class="text-muted small">Используется для верификации компании</div>
+              <div class="text-danger small">{{ form.corporate_email.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">ИНН</label>
+              {{ form.inn }}
+              <div class="text-muted small">Идентификационный номер компании</div>
+              <div class="text-danger small">{{ form.inn.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Документы верификации (PDF)</label>
+              <input type="file" name="verification_pdfs" class="form-control" accept="application/pdf,.pdf" multiple>
+              <div class="text-muted small">Можно выбрать несколько файлов; только PDF.</div>
+            </div>
+
+            {% if company.verification_files.all %}
+            <div class="mb-3">
+              <div class="small text-muted mb-1">Загруженные PDF</div>
+              <ul class="list-group list-group-flush small">
+                {% for vf in company.verification_files.all %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
+                  <a href="{{ vf.file.url }}" target="_blank" rel="noopener">Документ {{ forloop.counter }}</a>
+                  <form method="post" action="{% url 'delete_verification_file' vf.id %}" class="d-inline" onsubmit="return confirm('Удалить этот файл?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Удалить</button>
+                  </form>
+                </li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label class="form-label">Ссылки на документы (необязательно)</label>
+              {{ form.verification_documents }}
+              <div class="text-muted small">Дополнительно: ссылки через запятую</div>
+              <div class="text-danger small">{{ form.verification_documents.errors }}</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Город</label>
+              {{ form.city }}
+              <div class="text-danger small">{{ form.city.errors }}</div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" form="editCompanyForm" class="btn w-100" style="background: #60A2E2; color: white; border: none;">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.js-scheduled-local').forEach(function (el) {
+        var iso = el.getAttribute('data-utc');
+        if (!iso) return;
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return;
+        el.textContent = d.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+      });
+    })();
+  </script>
+{% endblock %}

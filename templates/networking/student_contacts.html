@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+{% block title %}{% if tab == 'search' %}Поиск{% elif tab == 'requests' %}Заявки{% else %}Контакты{% endif %} — Трамплин{% endblock %}
+{% block content %}
+  <div class="container pt-3 pb-4" style="max-width: 900px;">
+    <style>
+      .contacts-nav {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+        align-items: center;
+      }
+      .contacts-nav a {
+        padding: 8px 16px;
+        border-radius: 20px;
+        text-decoration: none;
+        font-size: 14px;
+        color: #6B7280;
+        background: #F3F4F6;
+        transition: all 0.2s;
+      }
+      .contacts-nav a:hover {
+        background: #E5E7EB;
+      }
+      .contacts-nav a.active {
+        background: white;
+        color: #111827;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      }
+      .contacts-nav .badge-red {
+        width: 8px;
+        height: 8px;
+        background: #EF4444;
+        border-radius: 50%;
+        display: inline-block;
+        margin-left: 4px;
+      }
+      .contact-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+      .contact-avatar-placeholder {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #9CA3AF;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 18px;
+        font-weight: 500;
+        flex-shrink: 0;
+      }
+      .contact-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: opacity 0.2s;
+        padding: 0;
+      }
+      .contact-btn:hover {
+        opacity: 0.8;
+      }
+      .contact-btn-message {
+        background: #60A2E2;
+      }
+      .contact-btn-delete {
+        background: #EF4444;
+      }
+      .contact-btn:disabled {
+        background: #D1D5DB;
+        cursor: not-allowed;
+      }
+      .contact-item {
+        display: flex;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #F3F4F6;
+      }
+      .contact-item:last-child {
+        border-bottom: none;
+      }
+      .contact-info {
+        flex: 1;
+        margin-left: 12px;
+      }
+      .contact-username {
+        font-weight: 500;
+        color: #111827;
+        text-decoration: none;
+        font-size: 15px;
+      }
+      .contact-fullname {
+        font-size: 13px;
+        color: #9CA3AF;
+        margin-left: 8px;
+      }
+      .contact-actions {
+        display: flex;
+        gap: 8px;
+      }
+    </style>
+
+    <h1 class="h5 mb-3 fw-semibold">Мои контакты</h1>
+
+    <div class="contacts-nav">
+      <a href="?tab=contacts" class="{% if tab == 'contacts' or not tab %}active{% endif %}">
+        Мои контакты
+        {% if contacts_count %}<span class="badge bg-secondary rounded-pill ms-1" style="font-size: 10px;">{{ contacts_count }}</span>{% endif %}
+      </a>
+      <a href="?tab=search" class="{% if tab == 'search' %}active{% endif %}">Поиск</a>
+      <a href="?tab=requests" class="{% if tab == 'requests' %}active{% endif %}">
+        Заявки
+        {% if incoming_count %}<span class="badge-red"></span>{% endif %}
+      </a>
+    </div>
+
+    {% if tab == 'search' %}
+      <form class="row g-2 align-items-end mb-4" method="get">
+        <input type="hidden" name="tab" value="search">
+        <div class="col" style="position: relative;">
+          <input class="form-control" type="text" name="search" value="{{ search }}" placeholder="Поиск" style="border-radius: 8px; padding: 10px 14px 10px 44px; font-size: 14px; border: 1px solid #E5E7EB;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%);">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.35-4.35"/>
+          </svg>
+        </div>
+        <div class="col-auto">
+          <button class="btn" type="submit" style="background: #60A2E2; color: white; border: none; border-radius: 6px; padding: 11px 10px; font-size: 14px; width: 200px;">Найти</button>
+        </div>
+      </form>
+
+      <div style="background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 0 20px;">
+        <div style="font-size: 14px; color: #6B7280; padding: 16px 0; border-bottom: 1px solid #F3F4F6;">
+          Результаты поиска
+        </div>
+        <div>
+          {% for item in search_results %}
+            <div class="contact-item">
+              {% if item.user.profile_public or item.is_contact %}
+                {% if item.user.avatar %}
+                  <img src="{{ item.user.avatar.url }}" alt="" class="contact-avatar">
+                {% else %}
+                  <div class="contact-avatar-placeholder">{{ item.user.username.0|upper }}</div>
+                {% endif %}
+                <div class="contact-info">
+                  <a href="/users/profile/{{ item.user.id }}/" class="contact-username">{{ item.user.username }}</a>
+                  {% if item.user.full_name %}<span class="contact-fullname">{{ item.user.full_name }}</span>{% endif %}
+                </div>
+                <div class="contact-actions">
+                  {% if item.is_contact %}
+                    {% if item.user.is_active %}
+                      <a class="contact-btn contact-btn-message" href="{% url 'messaging_compose_contact' item.user.id %}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#234C74" viewBox="0 0 16 16">
+                          <path d="M2.678 11.894a1 1 0 0 1 .287.801 10.97 10.97 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-.893a1 1 0 0 1 .71-.074A8.06 8.06 0 0 0 8 14c3.996 0 7-2.807 7-6 0-3.192-3.004-6-7-6S1 4.808 1 8c0 1.468.617 2.83 1.678 3.894zm-.493 3.905a21.682 21.682 0 0 1-.713.129c-.2.032-.352-.176-.273-.362a9.68 9.68 0 0 0 .244-.637l.003-.01c.248-.72.45-1.548.524-2.319C.743 11.37 0 9.76 0 8c0-3.866 3.582-7 8-7s8 3.134 8 7-3.582 7-8 7a9.06 9.06 0 0 1-2.347-.306c-.52.263-1.639.742-3.468 1.105z"/>
+                        </svg>
+                      </a>
+                    {% else %}
+                      <button type="button" class="contact-btn" disabled title="Пользователь заблокирован">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" viewBox="0 0 16 16">
+                          <path d="M2.678 11.894a1 1 0 0 1 .287.801 10.97 10.97 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-.893a1 1 0 0 1 .71-.074A8.06 8.06 0 0 0 8 14c3.996 0 7-2.807 7-6 0-3.192-3.004-6-7-6S1 4.808 1 8c0 1.468.617 2.83 1.678 3.894zm-.493 3.905a21.682 21.682 0 0 1-.713.129c-.2.032-.352-.176-.273-.362a9.68 9.68 0 0 0 .244-.637l.003-.01c.248-.72.45-1.548.524-2.319C.743 11.37 0 9.76 0 8c0-3.866 3.582-7 8-7s8 3.134 8 7-3.582 7-8 7a9.06 9.06 0 0 1-2.347-.306c-.52.263-1.639.742-3.468 1.105z"/>
+                        </svg>
+                      </button>
+                    {% endif %}
+                    <button type="button" class="contact-btn" disabled style="background: #E5E5E5;" title="В контактах">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                      </svg>
+                    </button>
+                  {% elif item.has_incoming_request %}
+                    <form method="post" action="/networking/accept/{{ item.user.id }}/" style="display: inline; margin: 0;">
+                      {% csrf_token %}
+                      <button type="submit" class="contact-btn" style="background: #10B981;">
+                        <svg viewBox="0 0 21 20" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="21" height="20" fill="none">
+                          <rect id="svg 35" width="21.000000" height="20.000000" x="0.000000" y="0.000000" />
+                          <path id="Вектор 265" d="M13.3332 17.5L13.3332 15.8333C13.3332 15.2482 13.1791 14.6734 12.8866 14.1667C12.594 13.6599 12.1732 13.2391 11.6665 12.9466C11.1598 12.654 10.585 12.5 9.99984 12.5L4.99984 12.5C4.41471 12.5 3.8399 12.654 3.33317 12.9466C2.82644 13.2391 2.40565 13.6599 2.11309 14.1667C1.82052 14.6734 1.6665 15.2482 1.6665 15.8333L1.6665 17.5" fill-rule="nonzero" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                          <circle id="Эллипс 51" cx="7.49983692" cy="5.83333302" r="3.33333325" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                          <line id="Линия 41" x1="0" x2="3.60555124" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0.5547,0.83205,-0.83205,0.5547,14,8)" />
+                          <line id="Линия 42" x1="0" x2="5.83095169" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-0.514496,0.857493,-0.857493,-0.514496,19,6)" />
+                        </svg>
+                      </button>
+                    </form>
+                  {% elif item.has_outgoing_request %}
+                    <button type="button" class="contact-btn" disabled style="background: #60A2E2;" title="Заявка отправлена">
+                      <svg viewBox="0 0 21 20.0254" xmlns="http://www.w3.org/2000/svg" width="21" height="20" fill="none">
+                        <rect width="21.000000" height="20.025024" x="0.000000" y="0.000000" />
+                        <path d="M13.3332 17.5219L13.3332 15.8531C13.3332 15.2673 13.1791 14.6917 12.8866 14.1844C12.594 13.677 12.1732 13.2557 11.6665 12.9628C11.1598 12.6698 10.585 12.5156 9.99984 12.5156L4.99984 12.5156C4.41471 12.5156 3.8399 12.6698 3.33317 12.9628C2.82644 13.2557 2.40565 13.677 2.11309 14.1844C1.82052 14.6917 1.6665 15.2673 1.6665 15.8531L1.6665 17.5219" fill-rule="nonzero" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                        <ellipse rx="3.333333" ry="3.337504" cx="7.49983692" cy="5.84043312" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                        <line x1="0" x2="3.60867524" y1="0" y2="0" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0.55422,0.83237,-0.83237,0.55422,14,8.00977)" />
+                        <line x1="0" x2="5.83631659" y1="0" y2="0" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-0.514023,0.857777,-0.857777,-0.514023,19,6.00781)" />
+                      </svg>
+                    </button>
+                  {% else %}
+                    <form method="post" action="/networking/add/{{ item.user.id }}/" style="display: inline; margin: 0;">
+                      {% csrf_token %}
+                      <button type="submit" class="contact-btn" style="background: #67C89B;">
+                        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none">
+                          <rect width="20.000000" height="20.000000" x="0.000000" y="0.000000" />
+                          <path d="M13.3332 17.5L13.3332 15.8333C13.3332 15.2482 13.1791 14.6734 12.8866 14.1667C12.594 13.6599 12.1732 13.2391 11.6665 12.9466C11.1598 12.654 10.585 12.5 9.99984 12.5L4.99984 12.5C4.41471 12.5 3.8399 12.654 3.33317 12.9466C2.82644 13.2391 2.40565 13.6599 2.11309 14.1667C1.82052 14.6734 1.6665 15.2482 1.6665 15.8333L1.6665 17.5" fill-rule="nonzero" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                          <circle cx="7.49983692" cy="5.83333302" r="3.33333325" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                          <line x1="0" x2="4.99999952" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0,1,-1,0,15.8335,6.66699)" />
+                          <line x1="0" x2="4.99999905" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-1,0,0,-1,18.3335,9.16699)" />
+                        </svg>
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
+              {% else %}
+                <div class="contact-avatar-placeholder" style="background: #9CA3AF;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/>
+                  </svg>
+                </div>
+                <div class="contact-info">
+                  <a href="/users/profile/{{ item.user.id }}/" class="contact-username">{{ item.user.username }}</a>
+                  <span class="contact-fullname">Профиль скрыт</span>
+                </div>
+                <div class="contact-actions">
+                  {% if item.is_contact %}
+                    <button type="button" class="contact-btn" disabled style="background: #E5E5E5;" title="В контактах">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                      </svg>
+                    </button>
+                  {% elif item.has_incoming_request %}
+                    <form method="post" action="/networking/accept/{{ item.user.id }}/" style="display: inline; margin: 0;">
+                      {% csrf_token %}
+                      <button type="submit" class="contact-btn" style="background: #10B981;">
+                        <svg viewBox="0 0 21 20" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="21" height="20" fill="none">
+                          <rect id="svg 35" width="21.000000" height="20.000000" x="0.000000" y="0.000000" />
+                          <path id="Вектор 265" d="M13.3332 17.5L13.3332 15.8333C13.3332 15.2482 13.1791 14.6734 12.8866 14.1667C12.594 13.6599 12.1732 13.2391 11.6665 12.9466C11.1598 12.654 10.585 12.5 9.99984 12.5L4.99984 12.5C4.41471 12.5 3.8399 12.654 3.33317 12.9466C2.82644 13.2391 2.40565 13.6599 2.11309 14.1667C1.82052 14.6734 1.6665 15.2482 1.6665 15.8333L1.6665 17.5" fill-rule="nonzero" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                          <circle id="Эллипс 51" cx="7.49983692" cy="5.83333302" r="3.33333325" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                          <line id="Линия 41" x1="0" x2="3.60555124" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0.5547,0.83205,-0.83205,0.5547,14,8)" />
+                          <line id="Линия 42" x1="0" x2="5.83095169" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-0.514496,0.857493,-0.857493,-0.514496,19,6)" />
+                        </svg>
+                      </button>
+                    </form>
+                  {% elif item.has_outgoing_request %}
+                    <button type="button" class="contact-btn" disabled style="background: #60A2E2;" title="Заявка отправлена">
+                      <svg viewBox="0 0 21 20.0254" xmlns="http://www.w3.org/2000/svg" width="21" height="20" fill="none">
+                        <rect width="21.000000" height="20.025024" x="0.000000" y="0.000000" />
+                        <path d="M13.3332 17.5219L13.3332 15.8531C13.3332 15.2673 13.1791 14.6917 12.8866 14.1844C12.594 13.677 12.1732 13.2557 11.6665 12.9628C11.1598 12.6698 10.585 12.5156 9.99984 12.5156L4.99984 12.5156C4.41471 12.5156 3.8399 12.6698 3.33317 12.9628C2.82644 13.2557 2.40565 13.677 2.11309 14.1844C1.82052 14.6917 1.6665 15.2673 1.6665 15.8531L1.6665 17.5219" fill-rule="nonzero" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                        <ellipse rx="3.333333" ry="3.337504" cx="7.49983692" cy="5.84043312" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                        <line x1="0" x2="3.60867524" y1="0" y2="0" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0.55422,0.83237,-0.83237,0.55422,14,8.00977)" />
+                        <line x1="0" x2="5.83631659" y1="0" y2="0" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-0.514023,0.857777,-0.857777,-0.514023,19,6.00781)" />
+                      </svg>
+                    </button>
+                  {% else %}
+                    <form method="post" action="/networking/add/{{ item.user.id }}/" style="display: inline; margin: 0;">
+                      {% csrf_token %}
+                      <button type="submit" class="contact-btn" style="background: #67C89B;">
+                        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none">
+                          <rect width="20.000000" height="20.000000" x="0.000000" y="0.000000" />
+                          <path d="M13.3332 17.5L13.3332 15.8333C13.3332 15.2482 13.1791 14.6734 12.8866 14.1667C12.594 13.6599 12.1732 13.2391 11.6665 12.9466C11.1598 12.654 10.585 12.5 9.99984 12.5L4.99984 12.5C4.41471 12.5 3.8399 12.654 3.33317 12.9466C2.82644 13.2391 2.40565 13.6599 2.11309 14.1667C1.82052 14.6734 1.6665 15.2482 1.6665 15.8333L1.6665 17.5" fill-rule="nonzero" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                          <circle cx="7.49983692" cy="5.83333302" r="3.33333325" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                          <line x1="0" x2="4.99999952" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0,1,-1,0,15.8335,6.66699)" />
+                          <line x1="0" x2="4.99999905" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-1,0,0,-1,18.3335,9.16699)" />
+                        </svg>
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+          {% empty %}
+            <div style="padding: 24px 0; text-align: center; color: #9CA3AF; font-size: 14px;">
+              Ничего не найдено
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% elif tab == 'requests' %}
+      <div style="background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 0 20px;">
+        <div style="font-size: 14px; color: #6B7280; padding: 16px 0; border-bottom: 1px solid #F3F4F6;">
+          Входящие заявки
+          {% if incoming_count %}<span class="badge bg-danger rounded-pill">{{ incoming_count }}</span>{% endif %}
+        </div>
+        <div>
+          {% for fr in incoming %}
+            <div class="contact-item">
+              {% if fr.from_user.avatar %}
+                <img src="{{ fr.from_user.avatar.url }}" alt="" class="contact-avatar">
+              {% else %}
+                <div class="contact-avatar-placeholder">{{ fr.from_user.username.0|upper }}</div>
+              {% endif %}
+              <div class="contact-info">
+                <a href="/users/profile/{{ fr.from_user.id }}/" class="contact-username">{{ fr.from_user.username }}</a>
+                {% if fr.from_user.full_name %}<span class="contact-fullname">{{ fr.from_user.full_name }}</span>{% endif %}
+              </div>
+              <div class="contact-actions">
+                <form method="post" action="/networking/accept/{{ fr.id }}/" style="display: inline; margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="contact-btn" style="background: #10B981;">
+                    <svg viewBox="0 0 21 20" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="21" height="20" fill="none">
+                      <rect id="svg 35" width="21.000000" height="20.000000" x="0.000000" y="0.000000" />
+                      <path id="Вектор 265" d="M13.3332 17.5L13.3332 15.8333C13.3332 15.2482 13.1791 14.6734 12.8866 14.1667C12.594 13.6599 12.1732 13.2391 11.6665 12.9466C11.1598 12.654 10.585 12.5 9.99984 12.5L4.99984 12.5C4.41471 12.5 3.8399 12.654 3.33317 12.9466C2.82644 13.2391 2.40565 13.6599 2.11309 14.1667C1.82052 14.6734 1.6665 15.2482 1.6665 15.8333L1.6665 17.5" fill-rule="nonzero" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                      <circle id="Эллипс 51" cx="7.49983692" cy="5.83333302" r="3.33333325" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                      <line id="Линия 41" x1="0" x2="3.60555124" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0.5547,0.83205,-0.83205,0.5547,14,8)" />
+                      <line id="Линия 42" x1="0" x2="5.83095169" y1="0" y2="0" stroke="#198754" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-0.514496,0.857493,-0.857493,-0.514496,19,6)" />
+                    </svg>
+                  </button>
+                </form>
+                <form method="post" action="/networking/reject/{{ fr.id }}/" style="display: inline; margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="contact-btn contact-btn-delete">
+                    <svg viewBox="0 0 21 20.0254" xmlns="http://www.w3.org/2000/svg" width="20" height="19" fill="none">
+                      <rect width="21.000000" height="20.025024" x="0.000000" y="0.000000" />
+                      <path d="M13.3332 17.5219L13.3332 15.8531C13.3332 15.2673 13.1791 14.6917 12.8866 14.1844C12.594 13.677 12.1732 13.2557 11.6665 12.9628C11.1598 12.6698 10.585 12.5156 9.99984 12.5156L4.99984 12.5156C4.41471 12.5156 3.8399 12.6698 3.33317 12.9628C2.82644 13.2557 2.40565 13.677 2.11309 14.1844C1.82052 14.6917 1.6665 15.2673 1.6665 15.8531L1.6665 17.5219" fill-rule="nonzero" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                      <ellipse rx="3.333333" ry="3.337504" cx="7.49983692" cy="5.84043312" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                      <line x1="0" x2="5.66039371" y1="0" y2="0" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0.706665,0.707549,-0.707549,0.706665,15,7.00879)" />
+                      <line x1="0" x2="5.66039371" y1="0" y2="0" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-0.706664,0.707549,-0.707549,-0.706664,19,7.00879)" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% empty %}
+            <div style="padding: 24px 0; text-align: center; color: #9CA3AF; font-size: 14px;">
+              Входящих заявок нет
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 0 20px; margin-top: 16px;">
+        <div style="font-size: 14px; color: #6B7280; padding: 16px 0; border-bottom: 1px solid #F3F4F6;">
+          Исходящие заявки
+          {% if outgoing_count %}<span class="badge bg-secondary rounded-pill">{{ outgoing_count }}</span>{% endif %}
+        </div>
+        <div>
+          {% for fr in outgoing %}
+            <div class="contact-item">
+              {% if fr.to_user.avatar %}
+                <img src="{{ fr.to_user.avatar.url }}" alt="" class="contact-avatar">
+              {% else %}
+                <div class="contact-avatar-placeholder">{{ fr.to_user.username.0|upper }}</div>
+              {% endif %}
+              <div class="contact-info">
+                <a href="/users/profile/{{ fr.to_user.id }}/" class="contact-username">{{ fr.to_user.username }}</a>
+                {% if fr.to_user.full_name %}<span class="contact-fullname">{{ fr.to_user.full_name }}</span>{% endif %}
+              </div>
+              <div class="contact-actions">
+                <button type="button" class="contact-btn" disabled style="background: #60A2E2;" title="Заявка отправлена">
+                  <svg viewBox="0 0 21 20.0254" xmlns="http://www.w3.org/2000/svg" width="21" height="20" fill="none">
+                    <rect width="21.000000" height="20.025024" x="0.000000" y="0.000000" />
+                    <path d="M13.3332 17.5219L13.3332 15.8531C13.3332 15.2673 13.1791 14.6917 12.8866 14.1844C12.594 13.677 12.1732 13.2557 11.6665 12.9628C11.1598 12.6698 10.585 12.5156 9.99984 12.5156L4.99984 12.5156C4.41471 12.5156 3.8399 12.6698 3.33317 12.9628C2.82644 13.2557 2.40565 13.677 2.11309 14.1844C1.82052 14.6917 1.6665 15.2673 1.6665 15.8531L1.6665 17.5219" fill-rule="nonzero" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                    <ellipse rx="3.333333" ry="3.337504" cx="7.49983692" cy="5.84043312" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                    <line x1="0" x2="3.60867524" y1="0" y2="0" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0.55422,0.83237,-0.83237,0.55422,14,8.00977)" />
+                    <line x1="0" x2="5.83631659" y1="0" y2="0" stroke="#234C74" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-0.514023,0.857777,-0.857777,-0.514023,19,6.00781)" />
+                  </svg>
+                </button>
+                <form method="post" action="/networking/cancel/{{ fr.id }}/" style="display: inline; margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="contact-btn contact-btn-delete">
+                    <svg viewBox="0 0 21 20.0254" xmlns="http://www.w3.org/2000/svg" width="20" height="19" fill="none">
+                      <rect width="21.000000" height="20.025024" x="0.000000" y="0.000000" />
+                      <path d="M13.3332 17.5219L13.3332 15.8531C13.3332 15.2673 13.1791 14.6917 12.8866 14.1844C12.594 13.677 12.1732 13.2557 11.6665 12.9628C11.1598 12.6698 10.585 12.5156 9.99984 12.5156L4.99984 12.5156C4.41471 12.5156 3.8399 12.6698 3.33317 12.9628C2.82644 13.2557 2.40565 13.677 2.11309 14.1844C1.82052 14.6917 1.6665 15.2673 1.6665 15.8531L1.6665 17.5219" fill-rule="nonzero" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                      <ellipse rx="3.333333" ry="3.337504" cx="7.49983692" cy="5.84043312" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                      <line x1="0" x2="5.66039371" y1="0" y2="0" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0.706665,0.707549,-0.707549,0.706665,15,7.00879)" />
+                      <line x1="0" x2="5.66039371" y1="0" y2="0" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-0.706664,0.707549,-0.707549,-0.706664,19,7.00879)" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% empty %}
+            <div style="padding: 24px 0; text-align: center; color: #9CA3AF; font-size: 14px;">
+              Исходящих заявок нет
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% else %}
+      <div class="card" style="border: none; background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+        <div class="card-body" style="padding: 0 20px;">
+          <div style="font-size: 14px; color: #6B7280; padding: 16px 0; border-bottom: 1px solid #F3F4F6;">
+            Мои контакты
+          </div>
+          <div>
+            {% for item in contacts %}
+              <div class="contact-item">
+                {% if item.user.avatar %}
+                  <img src="{{ item.user.avatar.url }}" alt="" class="contact-avatar">
+                {% else %}
+                  <div class="contact-avatar-placeholder">{{ item.user.username.0|upper }}</div>
+                {% endif %}
+                <div class="contact-info">
+                  <a href="/users/profile/{{ item.user.id }}/" class="contact-username">{{ item.user.username }}</a>
+                  {% if item.user.full_name %}<span class="contact-fullname">{{ item.user.full_name }}</span>{% endif %}
+                </div>
+                <div class="contact-actions">
+                  {% if item.user.is_active %}
+                    <a class="contact-btn contact-btn-message" href="{% url 'messaging_compose_contact' item.user.id %}">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#234C74" viewBox="0 0 16 16">
+                        <path d="M2.678 11.894a1 1 0 0 1 .287.801 10.97 10.97 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-.893a1 1 0 0 1 .71-.074A8.06 8.06 0 0 0 8 14c3.996 0 7-2.807 7-6 0-3.192-3.004-6-7-6S1 4.808 1 8c0 1.468.617 2.83 1.678 3.894zm-.493 3.905a21.682 21.682 0 0 1-.713.129c-.2.032-.352-.176-.273-.362a9.68 9.68 0 0 0 .244-.637l.003-.01c.248-.72.45-1.548.524-2.319C.743 11.37 0 9.76 0 8c0-3.866 3.582-7 8-7s8 3.134 8 7-3.582 7-8 7a9.06 9.06 0 0 1-2.347-.306c-.52.263-1.639.742-3.468 1.105z"/>
+                      </svg>
+                    </a>
+                  {% else %}
+                    <button type="button" class="contact-btn" disabled title="Пользователь заблокирован">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" viewBox="0 0 16 16">
+                        <path d="M2.678 11.894a1 1 0 0 1 .287.801 10.97 10.97 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-.893a1 1 0 0 1 .71-.074A8.06 8.06 0 0 0 8 14c3.996 0 7-2.807 7-6 0-3.192-3.004-6-7-6S1 4.808 1 8c0 1.468.617 2.83 1.678 3.894zm-.493 3.905a21.682 21.682 0 0 1-.713.129c-.2.032-.352-.176-.273-.362a9.68 9.68 0 0 0 .244-.637l.003-.01c.248-.72.45-1.548.524-2.319C.743 11.37 0 9.76 0 8c0-3.866 3.582-7 8-7s8 3.134 8 7-3.582 7-8 7a9.06 9.06 0 0 1-2.347-.306c-.52.263-1.639.742-3.468 1.105z"/>
+                      </svg>
+                    </button>
+                  {% endif %}
+                  <form method="post" action="/networking/remove/{{ item.user.id }}/" style="display: inline; margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="contact-btn contact-btn-delete">
+                      <svg viewBox="0 0 21 20.0254" xmlns="http://www.w3.org/2000/svg" width="20" height="19" fill="none">
+                        <rect width="21.000000" height="20.025024" x="0.000000" y="0.000000" />
+                        <path d="M13.3332 17.5219L13.3332 15.8531C13.3332 15.2673 13.1791 14.6917 12.8866 14.1844C12.594 13.677 12.1732 13.2557 11.6665 12.9628C11.1598 12.6698 10.585 12.5156 9.99984 12.5156L4.99984 12.5156C4.41471 12.5156 3.8399 12.6698 3.33317 12.9628C2.82644 13.2557 2.40565 13.677 2.11309 14.1844C1.82052 14.6917 1.6665 15.2673 1.6665 15.8531L1.6665 17.5219" fill-rule="nonzero" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                        <ellipse rx="3.333333" ry="3.337504" cx="7.49983692" cy="5.84043312" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" />
+                        <line x1="0" x2="5.66039371" y1="0" y2="0" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(0.706665,0.707549,-0.707549,0.706665,15,7.00879)" />
+                        <line x1="0" x2="5.66039371" y1="0" y2="0" stroke="#930E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.500000" transform="matrix(-0.706664,0.707549,-0.707549,-0.706664,19,7.00879)" />
+                      </svg>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            {% empty %}
+              <div style="padding: 40px 0; text-align: center;">
+                <div style="color: #9CA3AF; font-size: 14px; margin-bottom: 16px;">Пока нет контактов</div>
+                <div style="color: #6B7280; font-size: 13px;">Начните поиск студентов, чтобы добавить их в контакты</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

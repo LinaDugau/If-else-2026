@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Управление вакансией — Трамплин{% endblock %}
+{% block content %}
+  <div class="container pt-0 pb-4" style="max-width: 980px;">
+    <h1 class="h5 mb-4" style="font-weight: 600;">Управление вакансией</h1>
+
+    <div class="row g-4">
+      <!-- Левая колонка - информация о вакансии -->
+      <div class="col-12 col-md-8">
+        <div class="card" style="border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+          <div class="card-body p-4">
+            <h5 class="mb-3" style="font-weight: 600; font-size: 16px;">{{ opportunity.title }}</h5>
+            
+            <div class="mb-3" style="font-size: 14px;">
+              <strong>Компания:</strong> <a href="/companies/{{ opportunity.company.id }}/">{{ opportunity.company.name }}</a>
+            </div>
+            
+            <div class="mb-3" style="font-size: 14px;">
+              <strong>Тип:</strong> 
+              <span class="badge" style="background: #0d6efd; color: white; font-size: 11px; padding: 3px 10px; border-radius: 20px;">
+                {{ opportunity.get_type_display }}
+              </span>
+            </div>
+            
+            <div class="mb-3" style="font-size: 14px;">
+              <strong>Формат:</strong> {{ opportunity.get_format_display }}
+            </div>
+            
+            <div class="mb-3" style="font-size: 14px;">
+              <strong>Город:</strong> {{ opportunity.city }}
+            </div>
+            
+            {% if opportunity.salary_min or opportunity.salary_max %}
+            <div class="mb-3" style="font-size: 14px;">
+              <strong>Зарплата:</strong>
+              {% if opportunity.salary_min and opportunity.salary_max %}
+                {{ opportunity.salary_min|floatformat:0 }} – {{ opportunity.salary_max|floatformat:0 }} ₽/мес
+              {% elif opportunity.salary_min %}
+                от {{ opportunity.salary_min|floatformat:0 }} ₽/мес
+              {% elif opportunity.salary_max %}
+                до {{ opportunity.salary_max|floatformat:0 }} ₽/мес
+              {% endif %}
+            </div>
+            {% endif %}
+            
+            <div class="mb-3" style="font-size: 14px;">
+              <strong>Описание:</strong>
+              <div class="mt-2" style="color: #333; line-height: 1.6;">{{ opportunity.description|linebreaks }}</div>
+            </div>
+            
+            {% if opportunity.tags.all %}
+            <div class="mb-3" style="font-size: 14px;">
+              <strong>Теги:</strong>
+              <div class="mt-2 d-flex flex-wrap gap-2">
+                {% for tag in opportunity.tags.all %}
+                  <span class="badge" style="background: #6c757d; color: white; font-size: 11px; padding: 4px 12px; border-radius: 20px;">{{ tag.name }}</span>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      
+      <!-- Правая колонка - управление статусом -->
+      <div class="col-12 col-md-4">
+        <div class="card" style="border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+          <div class="card-header" style="background: #6c757d; color: white; border-radius: 12px 12px 0 0; padding: 12px 16px;">
+            <h6 class="mb-0" style="font-weight: 500;">Статус</h6>
+          </div>
+          <div class="card-body p-3">
+            <div class="mb-3" style="font-size: 14px;">
+              <strong>Текущий статус:</strong>
+              {% if opportunity.status == 'approved' %}
+              <span class="badge" style="background: #198754; color: white; font-size: 11px; padding: 4px 12px; border-radius: 20px;">{{ opportunity.get_status_display }}</span>
+              {% elif opportunity.status == 'rejected' %}
+              <span class="badge" style="background: #dc3545; color: white; font-size: 11px; padding: 4px 12px; border-radius: 20px;">{{ opportunity.get_status_display }}</span>
+              {% elif opportunity.status == 'pending' %}
+              <span class="badge" style="background: #ffc107; color: #000; font-size: 11px; padding: 4px 12px; border-radius: 20px;">{{ opportunity.get_status_display }}</span>
+              {% else %}
+              <span class="badge" style="background: #6c757d; color: white; font-size: 11px; padding: 4px 12px; border-radius: 20px;">{{ opportunity.get_status_display }}</span>
+              {% endif %}
+            </div>
+            
+            {% if opportunity.status == 'rejected' and opportunity.rejection_reason %}
+            <div class="alert" style="background: #fff3cd; border: none; border-radius: 8px; padding: 12px; font-size: 13px;">
+              <strong>Причина отклонения:</strong>
+              <div class="mt-1">{{ opportunity.rejection_reason|linebreaks }}</div>
+            </div>
+            {% endif %}
+            
+            <form method="post" class="mt-3">
+              {% csrf_token %}
+              
+              {% if opportunity.status == 'pending' or opportunity.status == 'draft' %}
+              <div class="mb-3">
+                <button type="submit" name="action" value="approve" class="btn w-100" style="background: #198754; color: white; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px;">
+                  Одобрить
+                </button>
+              </div>
+              {% endif %}
+              
+              {% if opportunity.status == 'approved' %}
+              <p class="small text-muted mb-3" style="font-size: 12px;">Если публикация была ошибочной: снимите с сайта (черновик) или отклоните с указанием причины.</p>
+              <div class="mb-3">
+                <button type="submit" name="action" value="request_changes" class="btn w-100" style="background: #ffc107; color: #000; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px;">
+                  Снять с публикации (черновик)
+                </button>
+              </div>
+              {% endif %}
+              
+              {% if opportunity.status == 'rejected' %}
+              <p class="small text-muted mb-3" style="font-size: 12px;">Вакансия отклонена. Работодатель может исправить и отправить на повторную проверку.</p>
+              <div class="mb-3">
+                <button type="submit" name="action" value="approve" class="btn w-100" style="background: #198754; color: white; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px;">
+                  Одобрить (снять отклонение)
+                </button>
+              </div>
+              <div class="mb-3">
+                <button type="submit" name="action" value="request_changes" class="btn w-100" style="background: #ffc107; color: #000; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px;">
+                  Запросить исправления
+                </button>
+              </div>
+              {% endif %}
+              
+              {% if opportunity.status != 'rejected' %}
+              <div class="mb-2" style="font-size: 14px;">
+                <label class="form-label" style="font-size: 13px; color: #666;">Причина отклонения:</label>
+                <textarea name="rejection_reason" class="form-control" rows="3" placeholder="Укажите причину отклонения..." style="border: 1px solid #dee2e6; border-radius: 6px; font-size: 13px;">{{ opportunity.rejection_reason }}</textarea>
+              </div>
+              
+              <div class="mb-3">
+                <button type="submit" name="action" value="reject" class="btn w-100" style="background: #dc3545; color: white; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px;">
+                  Отклонить
+                </button>
+              </div>
+              {% endif %}
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

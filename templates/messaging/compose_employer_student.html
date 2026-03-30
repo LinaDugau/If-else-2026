@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Написать {{ student.username }} — Трамплин{% endblock %}
+{% block content %}
+<div class="container pt-4 pb-4" style="max-width: 560px;">
+  <h1 class="h5 mb-2">Сообщение для {{ student.username }}{% include "includes/user_blocked_badge.html" with blocked_user=student only %}</h1>
+  {% if referral %}
+  <p class="small text-muted mb-3">
+    По рекомендации на вакансию «<a href="{% url 'opportunity_detail' referral.opportunity_id %}">{{ referral.opportunity.title }}</a>».
+    Первым сообщением уйдёт ссылка на вакансию и текст приглашения — при необходимости отредактируйте перед отправкой.
+  </p>
+  {% else %}
+  <p class="small text-muted mb-3">Диалог сохранится в разделе «Сообщения».</p>
+  {% endif %}
+  {% if not student.is_active %}
+  <div class="alert alert-warning small mb-3">Пользователь заблокирован — отправить сообщение нельзя.</div>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% if student_referral_id %}
+    <input type="hidden" name="student_referral_id" value="{{ student_referral_id }}">
+    {% endif %}
+    <label class="form-label small">Текст сообщения</label>
+    <textarea name="body" class="form-control" rows="{% if initial_body %}10{% else %}4{% endif %}" placeholder="Текст сообщения…" required {% if not student.is_active %}disabled{% endif %}>{{ initial_body }}</textarea>
+    <div class="mt-3 d-flex gap-2 justify-content-center">
+      <button type="submit" class="btn" style="background: #60A2E2; color: white; border: none;" {% if not student.is_active %}disabled{% endif %}>Отправить</button>
+      <a href="javascript:history.back()" class="btn btn-outline-secondary">Назад</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

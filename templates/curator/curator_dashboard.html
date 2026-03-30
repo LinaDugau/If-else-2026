@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+{% block title %}Кабинет куратора — Трамплин{% endblock %}
+{% block content %}
+<div class="container pt-3 pb-4">
+  <h1 class="h4 mb-4">{% if is_lead_curator %}Кабинет куратора — администратор платформы{% else %}Кабинет куратора{% endif %}</h1>
+
+  <!-- Табы -->
+  <div class="d-flex gap-2 flex-wrap mb-4 justify-content-center">
+    <button class="btn curator-tab active" data-tab="stats">Статистика</button>
+    <button class="btn curator-tab" data-tab="companies">Верификация компаний</button>
+    <button class="btn curator-tab" data-tab="opportunities">Возможности</button>
+    <button class="btn curator-tab" data-tab="users">Пользователи</button>
+  </div>
+
+  <!-- Статистика -->
+  <div id="tab-stats" class="curator-tab-content">
+    <div class="card" style="border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+      <div class="card-body">
+        <div class="row g-0 text-center">
+          <div class="col-6 col-md-3" style="border-right: 1px solid #f0f0f0;">
+            <div class="py-3 px-2">
+              <div class="small text-muted mb-1" style="font-weight: 600;">Всего пользователей</div>
+              <div style="font-size: 24px; font-weight: 600; color: #60A2E2;">{{ stats.total_users }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3" style="border-right: 1px solid #f0f0f0;">
+            <div class="py-3 px-2">
+              <div class="small text-muted mb-1" style="font-weight: 600;">Студенты</div>
+              <div style="font-size: 24px; font-weight: 600; color: #28a745;">{{ stats.students }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3" style="border-right: 1px solid #f0f0f0;">
+            <div class="py-3 px-2">
+              <div class="small text-muted mb-1" style="font-weight: 600;">Работодатели</div>
+              <div style="font-size: 24px; font-weight: 600; color: #17a2b8;">{{ stats.employers }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="py-3 px-2">
+              <div class="small text-muted mb-1" style="font-weight: 600;">Возможности</div>
+              <div style="font-size: 24px; font-weight: 600; color: #ffc107;">{{ stats.opportunities }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Верификация компаний -->
+  <div id="tab-companies" class="curator-tab-content" style="display:none;">
+    <div class="mb-3">
+      <label class="form-label mb-1" style="font-size: 14px;">Поиск компаний (логин, email, имя)</label>
+      <div class="d-flex gap-2">
+        <input type="search" id="search-companies" class="form-control" placeholder="Минимум 2 символа" style="background: white; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <button class="btn px-4" style="background:#60A2E2;color:white;border:none;" onclick="doSearch('search-companies','tab-companies')">Найти</button>
+      </div>
+    </div>
+    <div class="card" style="border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center" style="border-bottom: 1px solid #f0f0f0; padding: 1rem 1.25rem; border-radius: 12px 12px 0 0;">
+        <h5 class="mb-0" style="font-size: 16px; font-weight: 600;">Верификация компаний</h5>
+        <span class="badge" style="background: #ffc107; color: #000; font-size: 12px; padding: 4px 12px; border-radius: 20px;">{{ pending_companies.count }} на проверке</span>
+      </div>
+      <div class="card-body p-0">
+        {% if pending_companies %}
+          {% for company in pending_companies %}
+          <div class="d-flex justify-content-between align-items-center py-3 px-4 search-row" data-search="{{ company.name|lower }} {{ company.owner.username|lower }} {{ company.city|lower }}" style="border-bottom: 1px solid #f0f0f0;">
+            <div>
+              <div class="fw-semibold">{{ company.name }}</div>
+              <div class="text-muted small">{{ company.owner.username }}{% include "includes/user_blocked_badge.html" with blocked_user=company.owner only %} · {{ company.city }}</div>
+              {% if company.corporate_email %}<div class="text-muted small">Email: {{ company.corporate_email }}</div>{% endif %}
+              {% if company.inn %}<div class="text-muted small">ИНН: {{ company.inn }}</div>{% endif %}
+              {% if company.description %}<div class="small mt-1">{{ company.description|truncatechars:100 }}</div>{% endif %}
+              {% for vf in company.verification_files.all %}
+                {% if forloop.first %}<div class="small mt-2"><span class="text-muted">PDF:</span>{% endif %}
+                <a href="{{ vf.file.url }}" class="btn btn-sm btn-outline-primary py-0 ms-1" target="_blank">Файл {{ forloop.counter }}</a>
+                {% if forloop.last %}</div>{% endif %}
+              {% endfor %}
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{% url 'profile' company.owner.id %}" class="btn btn-outline-primary btn-sm">Просмотр</a>
+              <a href="/curator/verify-company/{{ company.id }}/" class="btn btn-success btn-sm">Подтвердить</a>
+              <a href="/curator/reject-company/{{ company.id }}/" class="btn btn-outline-secondary btn-sm">Отклонить</a>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted p-4 mb-0">Нет компаний на верификации</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Возможности -->
+  <div id="tab-opportunities" class="curator-tab-content" style="display:none;">
+    <div class="mb-3">
+      <label class="form-label mb-1" style="font-size: 14px;">Поиск возможностей (название, компания, город)</label>
+      <div class="d-flex gap-2">
+        <input type="search" id="search-opportunities" class="form-control" placeholder="Минимум 2 символа" style="background: white; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <button class="btn px-4" style="background:#60A2E2;color:white;border:none;" onclick="doSearch('search-opportunities','tab-opportunities')">Найти</button>
+      </div>
+    </div>
+    <div class="card" style="border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+      <div class="card-header bg-white" style="border-bottom: 1px solid #f0f0f0; padding: 1rem 1.25rem; border-radius: 12px 12px 0 0;">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+          <span class="small text-muted me-1">Фильтр:</span>
+          <button type="button" class="btn btn-sm active-filter" data-filter-status="" onclick="setStatusFilter(this,'')" style="background:#60A2E2;color:white;border:none;border-radius:20px;padding:4px 12px;font-size:12px;">Все {{ opp_total_count }}</button>
+          <button type="button" class="btn btn-sm" data-filter-status="pending" onclick="setStatusFilter(this,'pending')" style="background:transparent;color:#0d6efd;border:1px solid #0d6efd;border-radius:20px;padding:4px 12px;font-size:12px;">На проверке {{ opp_status_counts.pending }}</button>
+          <button type="button" class="btn btn-sm" data-filter-status="approved" onclick="setStatusFilter(this,'approved')" style="background:transparent;color:#198754;border:1px solid #198754;border-radius:20px;padding:4px 12px;font-size:12px;">Одобрено {{ opp_status_counts.approved }}</button>
+          <button type="button" class="btn btn-sm" data-filter-status="rejected" onclick="setStatusFilter(this,'rejected')" style="background:transparent;color:#dc3545;border:1px solid #dc3545;border-radius:20px;padding:4px 12px;font-size:12px;">Отклонено {{ opp_status_counts.rejected }}</button>
+          <button type="button" class="btn btn-sm" data-filter-status="draft" onclick="setStatusFilter(this,'draft')" style="background:transparent;color:#6c757d;border:1px solid #6c757d;border-radius:20px;padding:4px 12px;font-size:12px;">Черновик {{ opp_status_counts.draft }}</button>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_opportunities %}
+          {% for opp in recent_opportunities %}
+          <div class="d-flex align-items-center py-3 px-4 search-row" data-search="{{ opp.title|lower }} {{ opp.company.name|lower }} {{ opp.city|lower }}" data-status="{{ opp.status }}" style="border-bottom: 1px solid #f0f0f0;">
+            <div style="flex:1;">
+              <div class="fw-semibold" style="font-size:14px;">{{ opp.title }}</div>
+              <div class="text-muted small">{{ opp.company.name }} · {{ opp.get_type_display }} · {{ opp.city }}</div>
+              <div class="mt-1">
+                {% if opp.status == 'approved' %}<span class="badge" style="background:#198754;color:white;font-size:11px;padding:3px 10px;border-radius:20px;">{{ opp.get_status_display }}</span>
+                {% elif opp.status == 'rejected' %}<span class="badge" style="background:#dc3545;color:white;font-size:11px;padding:3px 10px;border-radius:20px;">{{ opp.get_status_display }}</span>
+                {% else %}<span class="badge" style="background:#6c757d;color:white;font-size:11px;padding:3px 10px;border-radius:20px;">{{ opp.get_status_display }}</span>{% endif %}
+              </div>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="/opportunities/{{ opp.id }}/" class="btn btn-sm" style="background:#e3f2fd;border:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;" title="Просмотр">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2.06 12.35C2.87 9.68 7.13 5 12 5s9.13 4.68 9.94 7.35C21.13 14.68 16.87 19 12 19s-9.13-4.32-9.94-6.65z" stroke="#60A2E2" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="#60A2E2" stroke-width="2"/></svg>
+              </a>
+              <a href="/curator/manage-opportunity/{{ opp.id }}/" class="btn btn-sm" style="background:#e9ecef;border:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;" title="Управление">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.06 3.45C8.1 3.06 8.25 2.7 8.49 2.4C8.74 2.1 9.06 1.88 9.43 1.77C9.8 1.65 10.2 1.65 10.57 1.77C10.94 1.88 11.27 2.1 11.51 2.4C11.75 2.7 11.9 3.06 11.94 3.45C11.97 3.76 12.07 4.06 12.24 4.32C12.41 4.59 12.64 4.81 12.91 4.96C13.18 5.12 13.49 5.21 13.8 5.22C14.11 5.24 14.42 5.17 14.71 5.04C15.06 4.88 15.45 4.83 15.83 4.89C16.21 4.96 16.56 5.13 16.85 5.39C17.13 5.66 17.32 6 17.41 6.37C17.5 6.75 17.47 7.14 17.34 7.5C17.2 7.87 16.96 8.18 16.65 8.4C16.39 8.58 16.18 8.82 16.04 9.1C15.89 9.38 15.82 9.69 15.82 10C15.82 10.31 15.89 10.62 16.04 10.9C16.18 11.18 16.39 11.42 16.65 11.6C16.96 11.82 17.2 12.13 17.34 12.49C17.47 12.85 17.5 13.25 17.41 13.62C17.32 14 17.13 14.34 16.85 14.6C16.56 14.87 16.21 15.04 15.83 15.1C15.45 15.17 15.06 15.12 14.71 14.96C14.42 14.82 14.11 14.76 13.8 14.78C13.49 14.79 13.18 14.88 12.91 15.03C12.64 15.19 12.41 15.41 12.24 15.68C12.07 15.94 11.97 16.24 11.94 16.55C11.9 16.94 11.75 17.3 11.51 17.6C11.27 17.9 10.94 18.12 10.57 18.23C10.2 18.35 9.8 18.35 9.43 18.23C9.06 18.12 8.74 17.9 8.49 17.6C8.25 17.3 8.1 16.94 8.06 16.55C8.03 16.24 7.93 15.94 7.76 15.68C7.59 15.41 7.36 15.19 7.09 15.03C6.82 14.88 6.51 14.79 6.2 14.78C5.89 14.76 5.58 14.82 5.29 14.96C4.94 15.12 4.55 15.17 4.17 15.1C3.79 15.04 3.44 14.87 3.15 14.6C2.87 14.34 2.68 14 2.59 13.62C2.5 13.25 2.53 12.85 2.66 12.49C2.8 12.13 3.04 11.82 3.35 11.6C3.61 11.42 3.82 11.18 3.96 10.9C4.11 10.62 4.18 10.31 4.18 10C4.18 9.69 4.11 9.38 3.96 9.1C3.82 8.82 3.61 8.58 3.35 8.4C3.04 8.18 2.8 7.87 2.66 7.5C2.53 7.14 2.5 6.75 2.59 6.37C2.68 6 2.87 5.66 3.15 5.39C3.44 5.13 3.79 4.96 4.17 4.89C4.55 4.83 4.94 4.88 5.29 5.04C5.58 5.17 5.89 5.24 6.2 5.22C6.51 5.21 6.82 5.12 7.09 4.96C7.36 4.81 7.59 4.59 7.76 4.32C7.93 4.06 8.03 3.76 8.06 3.45Z" stroke="#848484" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><circle cx="10" cy="10" r="2.5" stroke="#848484" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
+              </a>
+              <a href="/curator/delete-opportunity/{{ opp.id }}/" class="btn btn-sm" style="background:#ffcdd2;border:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;" onclick="return confirm('Удалить?')" title="Удалить">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="#dc3545"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5.5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg>
+              </a>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted p-4 mb-0">Нет возможностей</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Пользователи -->
+  <div id="tab-users" class="curator-tab-content" style="display:none;">
+    <div class="mb-3">
+      <label class="form-label mb-1" style="font-size: 14px;">Поиск пользователей (логин, email, роль)</label>
+      <div class="d-flex gap-2">
+        <input type="search" id="search-users" class="form-control" placeholder="Минимум 2 символа" style="background: white; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <button class="btn px-4" style="background:#60A2E2;color:white;border:none;" onclick="doSearch('search-users','tab-users')">Найти</button>
+      </div>
+    </div>
+    <div class="card" style="border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center" style="border-bottom: 1px solid #f0f0f0; padding: 1rem 1.25rem; border-radius: 12px 12px 0 0;">
+        <h5 class="mb-0" style="font-size: 16px; font-weight: 600;">Последние пользователи</h5>
+        <a href="{% url 'curator_user_search' %}" class="btn btn-sm" style="background:#60A2E2;color:white;border:none;">Поиск всех</a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_users %}
+          {% for u in recent_users %}
+          <div class="d-flex align-items-center py-3 px-4 search-row" data-search="{{ u.username|lower }} {{ u.email|lower }} {{ u.get_role_display|lower }} {{ u.full_name|lower|default:'' }}" style="border-bottom: 1px solid #f0f0f0;">
+            <div style="flex:1;">
+              <div class="d-flex align-items-center gap-2">
+                <span style="font-weight:600;font-size:15px;">{{ u.username }}</span>
+                {% include "includes/user_blocked_badge.html" with blocked_user=u only %}
+                {% if u.is_lead_curator %}<span class="badge" style="background:#212529;color:white;font-size:11px;padding:2px 8px;border-radius:20px;">ведущий</span>{% endif %}
+              </div>
+              <div class="small text-muted mt-1">{{ u.get_role_display }} · {{ u.date_joined|date:"d.m.Y H:i" }}</div>
+              {% if u.email %}<div class="small text-muted">{{ u.email }}</div>{% endif %}
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{% url 'curator_edit_user' u.id %}" class="btn btn-sm" style="background:#e3f2fd;border:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;" title="Редактировать">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2.06 12.35C2.87 9.68 7.13 5 12 5s9.13 4.68 9.94 7.35C21.13 14.68 16.87 19 12 19s-9.13-4.32-9.94-6.65z" stroke="#60A2E2" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="#60A2E2" stroke-width="2"/></svg>
+              </a>
+              {% if u.role != 'curator' and is_lead_curator %}
+              <form method="post" action="{% url 'assign_curator' u.id %}" class="d-inline m-0" onsubmit="return confirm('Назначить куратором?');">
+                {% csrf_token %}
+                <input type="hidden" name="from_dashboard" value="users">
+                <button type="submit" class="btn btn-sm" style="background:#e9ecef;border:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;" title="Назначить куратором">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M8 12V4M8 4L4 8M8 4L12 8" stroke="#6c757d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </form>
+              {% endif %}
+              {% if u.id != request.user.id and not u.is_lead_curator %}
+                {% if u.is_active %}
+                <form method="post" action="{% url 'curator_block_user' u.id %}" class="d-inline m-0" onsubmit="return confirm('Заблокировать?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="from_dashboard" value="users">
+                  <button type="submit" class="btn btn-sm" style="background:#ffcdd2;border:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;" title="Заблокировать">
+                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M10 0C4.49 0 0 4.49 0 10s4.49 10 10 10 10-4.49 10-10S15.51 0 10 0zm0 1.82c1.93 0 3.7.67 5.1 1.79L3.61 15.1A8.18 8.18 0 0 1 1.82 10C1.82 5.49 5.49 1.82 10 1.82zm0 16.36c-1.93 0-3.7-.67-5.1-1.79L16.39 4.9A8.18 8.18 0 0 1 18.18 10c0 4.51-3.67 8.18-8.18 8.18z" fill="#D22D33"/></svg>
+                  </button>
+                </form>
+                {% else %}
+                <form method="post" action="{% url 'curator_unblock_user' u.id %}" class="d-inline m-0" onsubmit="return confirm('Разблокировать?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="from_dashboard" value="users">
+                  <button type="submit" class="btn btn-sm" style="background:#c8e6c9;border:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;" title="Разблокировать">
+                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M10 0C4.49 0 0 4.49 0 10s4.49 10 10 10 10-4.49 10-10S15.51 0 10 0zm-1 14.5l-4-4 1.41-1.41L9 11.67l5.59-5.58L16 7.5l-7 7z" fill="#4B9B5F"/></svg>
+                  </button>
+                </form>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted p-4 mb-0">Нет пользователей</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<style>
+  .curator-tab {
+    border: 1px solid #E5E7EB;
+    background: white;
+    color: #374151;
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .curator-tab.active {
+    background: #60A2E2;
+    color: white;
+    border-color: #60A2E2;
+  }
+  .curator-tab:hover:not(.active) {
+    background: #F9FAFB;
+  }
+  .search-row.hidden {
+    display: none !important;
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const tabs = document.querySelectorAll('.curator-tab');
+    const contents = document.querySelectorAll('.curator-tab-content');
+
+    // Открыть таб из URL-параметра
+    const urlTab = new URLSearchParams(window.location.search).get('tab');
+    const oppStatus = new URLSearchParams(window.location.search).get('opp_status');
+    const initialTab = urlTab || (oppStatus ? 'opportunities' : 'stats');
+
+    function showTab(tabName) {
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+      contents.forEach(c => c.style.display = c.id === 'tab-' + tabName ? '' : 'none');
+      
+      // При показе вкладки - убрать класс hidden у всех элементов
+      const activeContent = document.getElementById('tab-' + tabName);
+      if (activeContent) {
+        activeContent.querySelectorAll('.search-row').forEach(row => {
+          row.classList.remove('hidden');
+        });
+      }
+    }
+
+    showTab(initialTab);
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', function() {
+        const tabName = this.dataset.tab;
+        showTab(tabName);
+        
+        // При открытии вкладки возможностей - сбросить поиск и показать все
+        if (tabName === 'opportunities') {
+          const searchInput = document.getElementById('search-opportunities');
+          if (searchInput) {
+            searchInput.value = '';
+          }
+          // Сбросить на "Все"
+          const allBtn = document.querySelector('#tab-opportunities [data-filter-status=""]');
+          if (allBtn) {
+            setStatusFilter(allBtn, '');
+          }
+        }
+      });
+    });
+
+    // Сбросить все скрытые элементы при загрузке (убрать класс hidden)
+    document.querySelectorAll('.search-row').forEach(row => {
+      row.classList.remove('hidden');
+    });
+
+    // Живой поиск при вводе
+    ['search-companies', 'search-opportunities', 'search-users'].forEach(id => {
+      const input = document.getElementById(id);
+      if (!input) return;
+      const tabId = 'tab-' + id.replace('search-', '');
+      input.addEventListener('input', function() {
+        filterRows(id, tabId);
+      });
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') filterRows(id, tabId);
+      });
+    });
+  });
+
+  function filterRows(inputId, containerId) {
+    const q = (document.getElementById(inputId)?.value || '').toLowerCase().trim();
+    const rows = document.querySelectorAll('#' + containerId + ' .search-row');
+    
+    // Для возможностей учитываем фильтр по статусу
+    let activeStatus = '';
+    if (containerId === 'tab-opportunities') {
+      const activeBtn = document.querySelector('#tab-opportunities .active-filter');
+      activeStatus = activeBtn ? activeBtn.dataset.filterStatus : '';
+    }
+    
+    let visibleCount = 0;
+    rows.forEach(row => {
+      const text = (row.getAttribute('data-search') || '').toLowerCase();
+      const status = row.getAttribute('data-status') || '';
+      
+      // Проверка поискового запроса (если меньше 2 символов - показываем все)
+      const matchSearch = q.length < 2 || text.includes(q);
+      
+      // Проверка статуса (только для возможностей)
+      let matchStatus = true;
+      if (containerId === 'tab-opportunities' && activeStatus) {
+        matchStatus = status === activeStatus;
+      }
+      
+      const shouldShow = matchSearch && matchStatus;
+      
+      // Используем CSS класс с !important
+      if (shouldShow) {
+        row.classList.remove('hidden');
+        visibleCount++;
+      } else {
+        row.classList.add('hidden');
+      }
+    });
+    
+    console.log('Поиск:', q, 'Статус:', activeStatus, 'Найдено:', visibleCount, 'из', rows.length);
+  }
+
+  function setStatusFilter(el, status) {
+    const colorMap = {'': '#60A2E2', 'pending': '#0d6efd', 'approved': '#198754', 'rejected': '#dc3545', 'draft': '#6c757d'};
+    document.querySelectorAll('#tab-opportunities [data-filter-status]').forEach(b => {
+      const s = b.dataset.filterStatus;
+      const c = colorMap[s] || '#60A2E2';
+      b.classList.remove('active-filter');
+      b.style.background = 'transparent';
+      b.style.color = c;
+      b.style.border = '1px solid ' + c;
+    });
+    const c = colorMap[status] || '#60A2E2';
+    el.classList.add('active-filter');
+    el.style.background = c;
+    el.style.color = 'white';
+    el.style.border = 'none';
+    filterRows('search-opportunities', 'tab-opportunities');
+  }
+
+  function doSearch(inputId, containerId) {
+    filterRows(inputId, containerId);
+  }
+</script>
+{% endblock %}

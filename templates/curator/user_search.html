@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Поиск пользователей{% endblock %}
+{% block content %}
+<div class="container pt-3 pb-4" style="max-width: 900px;">
+  <h1 class="h5 mb-3" style="font-weight: 600;">Поиск пользователей</h1>
+
+  <form method="get" action="{% url 'curator_user_search' %}" class="mb-4" id="search-form">
+    <label class="form-label small text-muted mb-1">Поиск (логин, email, имя)</label>
+    <div class="input-group">
+      <input type="search" name="q" id="search-input" class="form-control" value="{{ q }}" placeholder="student" autocomplete="off" style="border-radius: 4px 0 0 4px; border: 1px solid #dee2e6;">
+      <button class="btn" type="submit" style="background: #60A2E2; color: white; border: none; border-radius: 0 4px 4px 0; padding: 0.375rem 2rem;">Найти</button>
+    </div>
+  </form>
+
+  <!-- Заголовок таблицы всегда видим -->
+  {% if users_list %}
+  <div class="card" style="border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+    <div class="card-body p-0">
+      <div class="d-flex border-bottom py-3 px-4" style="background: #f8f9fa;">
+        <div style="flex: 1; font-weight: 500; font-size: 14px;">Пользователь</div>
+        <div style="width: 120px; font-weight: 500; font-size: 14px; text-align: right;">Действия</div>
+      </div>
+      
+      <div id="search-results">
+        {% for u in users_list %}
+        <div class="d-flex align-items-center py-3 px-4 border-bottom" style="border-color: #f0f0f0;">
+          <div style="flex: 1;">
+            <div class="d-flex align-items-center gap-2">
+              <span style="font-weight: 600; font-size: 15px; color: #1a1a1a;">{{ u.username }}</span>
+              {% if not u.is_active %}
+              <span style="background: #dc3545; color: white; font-size: 11px; padding: 2px 10px; border-radius: 20px; font-weight: 500;">Заблокирован</span>
+              {% endif %}
+            </div>
+            <div class="small text-muted mt-1" style="font-size: 13px;">
+              {{ u.get_role_display }}{% if u.is_lead_curator %} · Ведущий{% endif %} · {{ u.email }}
+            </div>
+            {% if u.full_name %}
+            <div class="small text-muted" style="font-size: 13px;">{{ u.full_name }}</div>
+            {% endif %}
+            {% if not u.is_active %}
+            <div class="small text-muted" style="font-size: 12px; color: #999;">Заблокирован · {{ u.date_joined|date:"d.m.Y H:i" }}</div>
+            {% endif %}
+          </div>
+          <div style="width: 120px; text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 8px;">
+            <a href="{% url 'curator_edit_user' u.id %}" class="btn btn-sm" style="background: #e3f2fd; border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;" title="Редактировать">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2.06251 12.3484C2.02117 12.237 2 12.1192 2 12.0004C2 11.8816 2.02117 11.7637 2.06251 11.6524C2.87421 9.68421 4.25202 8.0014 6.02128 6.81726C7.79053 5.63312 9.87155 5.00098 12.0005 5.00098C14.1295 5.00098 16.2105 5.63312 17.9797 6.81726C19.749 8.0014 21.1268 9.68422 21.9385 11.6524C21.9798 11.7637 22.001 11.8816 22.001 12.0004C22.001 12.1192 21.9798 12.237 21.9385 12.3484C21.1268 14.3165 19.749 15.9993 17.9797 17.1835C16.2105 18.3676 14.1295 18.9997 12.0005 18.9997C9.87155 18.9997 7.79053 18.3676 6.02128 17.1835C4.25202 15.9993 2.87421 14.3165 2.06251 12.3484L2.06251 12.3484Z" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                <circle cx="12" cy="12" r="3" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+              </svg>
+            </a>
+            {% if u.role != 'curator' and is_lead_curator %}
+            <form method="post" action="{% url 'assign_curator' u.id %}" class="d-inline" onsubmit="return confirm('Назначить куратором?');" style="margin: 0;">
+              {% csrf_token %}
+              <input type="hidden" name="back_q" value="{{ q }}">
+              <button type="submit" class="btn btn-sm" style="background: #e9ecef; border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;" title="Назначить куратором">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M8 12V4M8 4L4 8M8 4L12 8" stroke="#6c757d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </form>
+            {% endif %}
+            {% if u.id != request.user.id and not u.is_lead_curator %}
+              {% if u.is_active %}
+              <form method="post" action="{% url 'curator_block_user' u.id %}" class="d-inline" onsubmit="return confirm('Заблокировать вход для этого пользователя?');" style="margin: 0;">
+                {% csrf_token %}
+                <input type="hidden" name="back_q" value="{{ q }}">
+                <button type="submit" class="btn btn-sm" style="background: #ffcdd2; border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9.99988 0C4.48592 0 0 4.48617 0 10.0005C0.000546568 15.5143 4.48647 20 9.99988 20C15.5137 20 19.9995 15.5142 19.9995 10.0004C19.9995 4.48617 15.5137 0 9.99988 0ZM9.99988 1.82189C11.9271 1.82189 13.7003 2.49247 15.0997 3.61202L3.61184 15.0997C2.49253 13.7005 1.82207 11.9274 1.82189 10.0004C1.82189 5.49076 5.49051 1.82189 9.99988 1.82189ZM9.99988 18.1781C8.07274 18.1781 6.29937 17.5075 4.89998 16.388L16.3879 4.90034C17.5072 6.29974 18.1777 8.07311 18.1777 10.0004C18.1776 14.5096 14.5091 18.1781 9.99988 18.1781Z" fill="#D22D33"/>
+                  </svg>
+                </button>
+              </form>
+              {% else %}
+              <form method="post" action="{% url 'curator_unblock_user' u.id %}" class="d-inline" onsubmit="return confirm('Разблокировать?');" style="margin: 0;">
+                {% csrf_token %}
+                <input type="hidden" name="back_q" value="{{ q }}">
+                <button type="submit" class="btn btn-sm" style="background: #c8e6c9; border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M8.90481 1.01199C9.58661 0.686108 10.3792 0.686108 11.061 1.01199C11.3558 1.15288 11.6377 1.39314 12.2016 1.87367C12.426 2.06492 12.5382 2.16055 12.6581 2.24087C12.9328 2.425 13.2413 2.55279 13.5657 2.61684C13.7073 2.64479 13.8542 2.65652 14.1482 2.67997C14.8867 2.7389 15.2559 2.76837 15.564 2.87718C16.2765 3.12886 16.837 3.68931 17.0887 4.40184C17.1975 4.70991 17.2269 5.07916 17.2859 5.81766C17.3093 6.11159 17.321 6.25855 17.349 6.40009C17.413 6.72454 17.5408 7.03305 17.725 7.30777C17.8053 7.42761 17.9009 7.53982 18.0922 7.76424C18.5727 8.3281 18.813 8.6101 18.9539 8.9048C19.2797 9.5866 19.2797 10.3792 18.9539 11.061C18.813 11.3558 18.5727 11.6377 18.0922 12.2016C17.9009 12.426 17.8053 12.5382 17.725 12.6581C17.5408 12.9328 17.413 13.2413 17.349 13.5658C17.321 13.7073 17.3093 13.8543 17.2859 14.1482C17.2269 14.8867 17.1975 15.2559 17.0887 15.564C16.837 16.2765 16.2765 16.837 15.564 17.0887C15.2559 17.1975 14.8867 17.2269 14.1482 17.2859C13.8542 17.3093 13.7073 17.3211 13.5657 17.349C13.2413 17.4131 12.9328 17.5408 12.6581 17.725C12.5382 17.8053 12.426 17.9009 12.2016 18.0922C11.6377 18.5727 11.3558 18.813 11.061 18.9539C10.3792 19.2797 9.58661 19.2797 8.90481 18.9539C8.61001 18.813 8.32811 18.5727 7.76424 18.0922C7.53982 17.9009 7.4276 17.8053 7.30776 17.725C7.03305 17.5408 6.72454 17.4131 6.40009 17.349C6.25855 17.3211 6.11159 17.3093 5.81766 17.2859C5.07916 17.2269 4.7099 17.1975 4.40184 17.0887C3.68931 16.837 3.12885 16.2765 2.87718 15.564C2.76837 15.2559 2.7389 14.8867 2.67997 14.1482C2.65651 13.8543 2.64479 13.7073 2.61684 13.5658C2.55279 13.2413 2.425 12.9328 2.24087 12.6581C2.16055 12.5382 2.06492 12.426 1.87367 12.2016C1.39314 11.6377 1.15288 11.3558 1.01198 11.061C0.686111 10.3792 0.686111 9.5866 1.01198 8.9048C1.15288 8.61 1.39314 8.3281 1.87367 7.76424C2.06492 7.53982 2.16055 7.42761 2.24087 7.30777C2.425 7.03305 2.55279 6.72454 2.61684 6.40009C2.64479 6.25855 2.65651 6.11159 2.67997 5.81766C2.7389 5.07916 2.76837 4.70991 2.87718 4.40184C3.12885 3.68931 3.68931 3.12886 4.40184 2.87718C4.7099 2.76837 5.07916 2.7389 5.81766 2.67997C6.11159 2.65652 6.25855 2.64479 6.40009 2.61684C6.72454 2.55279 7.03305 2.425 7.30776 2.24087C7.42761 2.16055 7.53982 2.06492 7.76424 1.87367C8.32811 1.39314 8.61001 1.15288 8.90481 1.01199Z" stroke="#4B9B5F" stroke-width="1.5"/>
+                    <path d="M6.48242 10.4834L8.48242 12.4834L13.4824 7.4834" stroke="#4B9B5F" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+                  </svg>
+                </button>
+              </form>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <p class="text-muted">Никого не найдено.</p>
+  {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const searchInput = document.getElementById('search-input');
+  const searchForm = document.getElementById('search-form');
+  const resultsContainer = document.getElementById('search-results');
+  let searchTimeout = null;
+
+  if (searchInput && searchForm) {
+    // Предотвращаем обычную отправку формы
+    searchForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      performSearch();
+    });
+
+    // Поиск при вводе
+    searchInput.addEventListener('input', function() {
+      clearTimeout(searchTimeout);
+      const query = this.value.trim();
+      
+      searchTimeout = setTimeout(function() {
+        performSearch();
+      }, 300);
+    });
+
+    function performSearch() {
+      const query = searchInput.value.trim();
+      
+      // Показываем индикатор загрузки
+      resultsContainer.innerHTML = '<p class="text-muted small text-center py-4">Поиск...</p>';
+
+      // AJAX запрос
+      fetch('{% url "curator_user_search" %}?q=' + encodeURIComponent(query), {
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => response.text())
+      .then(html => {
+        // Извлекаем только содержимое результатов из полученного HTML
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newResults = doc.getElementById('search-results');
+        if (newResults) {
+          resultsContainer.innerHTML = newResults.innerHTML;
+        }
+      })
+      .catch(error => {
+        console.error('Ошибка поиска:', error);
+        resultsContainer.innerHTML = '<p class="text-danger">Ошибка при выполнении поиска</p>';
+      });
+    }
+  }
+});
+</script>
+{% endblock %}

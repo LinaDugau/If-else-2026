@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% block title %}Сообщения — Трамплин{% endblock %}
+{% block content %}
+<div class="container-fluid py-3" style="max-width: 1400px;">
+  <!-- Заголовок -->
+  <h1 class="h5 mb-3" style="font-weight: 600; font-size: 18px;">Сообщения</h1>
+
+  <div class="row g-3">
+    <!-- Left Panel: Conversations List -->
+    <div class="col-12 col-md-4 col-lg-3 d-flex flex-column" style="height: calc(100vh - 220px);">
+      <div class="overflow-auto flex-grow-1 bg-white shadow-sm" id="conversations-list" style="border-radius: 20px;">
+        {% if rows %}
+          {% for row in rows %}
+          <div class="conversation-item p-3 cursor-pointer {% if row.unread %}unread{% endif %}" 
+               data-thread-id="{{ row.thread.id }}"
+               onclick="loadThread({{ row.thread.id }})"
+               style="border-bottom: 1px solid #E5E7EB;">
+            <div class="d-flex gap-3 align-items-start">
+              <!-- Аватар -->
+              <div class="flex-shrink-0">
+                {% if row.other.avatar %}
+                  <img src="{{ row.other.avatar.url }}" alt="{{ row.other.username }}" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                {% else %}
+                  <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #E5E7EB;">
+                    <span class="text-secondary" style="font-size: 14px; font-weight: 500;">{{ row.other.username.0|upper }}</span>
+                  </div>
+                {% endif %}
+              </div>
+              <div class="flex-grow-1 min-w-0" style="overflow: hidden;">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <div class="d-flex align-items-center gap-1">
+                    <span class="fw-semibold text-truncate" style="font-size: 13px; max-width: 100px;">{{ row.other.username }}</span>
+                    {% if row.unread %}
+                    <span class="rounded-circle bg-danger" style="width: 8px; height: 8px;"></span>
+                    {% endif %}
+                  </div>
+                  <span class="text-nowrap" style="font-size: 11px; color: #9CA3AF;">{{ row.last_at|date:"d.m. H:i" }}</span>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                  {% include "includes/user_blocked_badge.html" with blocked_user=row.other only %}
+                  <span class="text-truncate" style="font-size: 12px; color: #6B7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ row.preview|default:"Нет сообщений" }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="p-3 text-muted small">
+            Пока нет диалогов. Откликнитесь на вакансию или напишите контакту — переписка появится здесь.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Panel: Active Thread -->
+    <div class="col-12 col-md-8 col-lg-9 d-flex flex-column" style="height: calc(100vh - 220px); overflow: hidden;">
+      <!-- Thread Header (transparent background) -->
+      <div id="thread-header" class="mb-2 flex-shrink-0"></div>
+      <!-- Employer Application Card (white background, outside container) -->
+      <div id="thread-application-employer" class="mb-2 flex-shrink-0" style="display: none;"></div>
+      <!-- Student Application Card (white background, outside container) -->
+      <div id="thread-application-student" class="mb-2 flex-shrink-0" style="display: none;"></div>
+      <!-- Blocked User Warning (no white background) -->
+      <div id="thread-blocked-warning" class="mb-2 flex-shrink-0" style="display: none;"></div>
+      <!-- Thread Content (white background) -->
+      <div id="thread-container" class="d-flex flex-column flex-grow-1 bg-white shadow-sm" style="border-radius: 20px; overflow: hidden; min-height: 0;">
+        <div class="d-flex align-items-center justify-content-center h-100 text-muted">
+          <div class="text-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-chat-dots mb-3" viewBox="0 0 16 16">
+              <path d="M5 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m4 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2"/>
+              <path d="m2.165 15.803.02-.004c1.83-.363 2.948-.842 3.468-1.105A9 9 0 0 0 8 15c4.418 0 8-3.134 8-7s-3.582-7-8-7-8 3.134-8 7c0 1.76.743 3.37 1.97 4.6a10.4 10.4 0 0 1-.524 2.318l-.003.011a11 11 0 0 1-.244.637c-.079.186.074.394.273.362a22 22 0 0 0 .693-.125m.8-3.108a1 1 0 0 0-.287-.801C1.618 10.83 1 9.468 1 8c0-3.192 3.004-6 7-6s7 2.808 7 6-3.004 6-7 6a8 8 0 0 1-2.088-.272 1 1 0 0 0-.711.074c-.387.196-1.24.57-2.634.893a11 11 0 0 0 .398-2"/>
+            </svg>
+            <p>Выберите диалог</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .conversation-item {
+    transition: background-color 0.15s ease;
+    cursor: pointer;
+  }
+  .conversation-item:hover {
+    background-color: #F9FAFB;
+  }
+  .conversation-item.active {
+    background-color: #DBEAFE;
+  }
+  .cursor-pointer {
+    cursor: pointer;
+  }
+  
+  /* Mobile responsiveness */
+  @media (max-width: 767px) {
+    .conversations-panel {
+      display: block !important;
+    }
+    .thread-panel {
+      display: none !important;
+    }
+    .thread-panel.active {
+      display: block !important;
+    }
+    .conversations-panel.hidden {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+let currentThreadId = null;
+
+function loadThread(threadId) {
+  if (currentThreadId === threadId) return;
+  
+  currentThreadId = threadId;
+  
+  // Update active state
+  document.querySelectorAll('.conversation-item').forEach(item => {
+    item.classList.remove('active');
+  });
+  const selectedItem = document.querySelector(`[data-thread-id="${threadId}"]`);
+  if (selectedItem) {
+    selectedItem.classList.add('active');
+  }
+  
+  // Mobile: hide conversations list, show thread
+  if (window.innerWidth < 768) {
+    document.querySelector('.conversations-panel').classList.add('hidden');
+    document.querySelector('.thread-panel').classList.add('active');
+  }
+  
+  // Show loading
+  document.getElementById('thread-container').innerHTML = `
+    <div class="d-flex align-items-center justify-content-center h-100">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Загрузка...</span>
+      </div>
+    </div>
+  `;
+  
+  // Load thread content via AJAX
+  fetch(`/messages/thread/${threadId}/`, {
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
+  })
+  .then(response => response.text())
+  .then(html => {
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    
+    // Extract header
+    const header = tempDiv.querySelector('.p-3.d-flex.justify-content-between.align-items-center');
+    if (header) {
+      document.getElementById('thread-header').innerHTML = header.outerHTML;
+    }
+    
+    // Extract employer application card
+    const appCard = tempDiv.querySelector('.employer-application-card');
+    const appCardContainer = document.getElementById('thread-application-employer');
+    if (appCard) {
+      appCardContainer.innerHTML = appCard.outerHTML;
+      appCardContainer.style.display = 'block';
+    } else {
+      appCardContainer.innerHTML = '';
+      appCardContainer.style.display = 'none';
+    }
+    
+    // Extract student application card
+    const studentAppCard = tempDiv.querySelector('.student-application-card');
+    const studentAppCardContainer = document.getElementById('thread-application-student');
+    if (studentAppCard) {
+      studentAppCardContainer.innerHTML = studentAppCard.outerHTML;
+      studentAppCardContainer.style.display = 'block';
+    } else {
+      studentAppCardContainer.innerHTML = '';
+      studentAppCardContainer.style.display = 'none';
+    }
+    
+    // Extract blocked user warning
+    const blockedWarning = tempDiv.querySelector('.blocked-user-warning');
+    const blockedWarningContainer = document.getElementById('thread-blocked-warning');
+    if (blockedWarning) {
+      blockedWarningContainer.innerHTML = blockedWarning.outerHTML;
+      blockedWarningContainer.style.display = 'block';
+    } else {
+      blockedWarningContainer.innerHTML = '';
+      blockedWarningContainer.style.display = 'none';
+    }
+    
+    // Extract content (wrapper)
+    const contentWrapper = tempDiv.querySelector('.thread-content-wrapper');
+    if (contentWrapper) {
+      document.getElementById('thread-container').innerHTML = contentWrapper.outerHTML;
+    } else {
+      document.getElementById('thread-container').innerHTML = html;
+    }
+    scrollToBottom();
+  })
+  .catch(error => {
+    console.error('Error loading thread:', error);
+    document.getElementById('thread-container').innerHTML = `
+      <div class="d-flex align-items-center justify-content-center h-100 text-danger">
+        <p>Ошибка загрузки. Попробуйте еще раз.</p>
+      </div>
+    `;
+  });
+}
+
+function scrollToBottom() {
+  const messagesContainer = document.getElementById('messages-container');
+  if (messagesContainer) {
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  }
+}
+
+function handleSendMessage(event, threadId) {
+  event.preventDefault();
+  const form = event.target;
+  const formData = new FormData(form);
+  const input = form.querySelector('input[name="body"]');
+  const messageText = input.value.trim();
+  
+  if (!messageText) {
+    return;
+  }
+  
+  // Add message to DOM immediately (optimistic update)
+  const messagesContainer = document.getElementById('messages-container');
+  const now = new Date();
+  const timeStr = now.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+  
+  const messageDiv = document.createElement('div');
+  messageDiv.className = 'mb-3 d-flex justify-content-end';
+  messageDiv.innerHTML = `
+    <div class="chat-bubble-own">
+      <div class="chat-msg-body">${messageText.replace(/\n/g, '<br>')}</div>
+      <div class="chat-time">${timeStr}</div>
+    </div>
+  `;
+  messagesContainer.appendChild(messageDiv);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  
+  // Clear input
+  input.value = '';
+  
+  // Send to server
+  fetch(form.action, {
+    method: 'POST',
+    body: formData,
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (!data.success) {
+      alert(data.error || 'Ошибка отправки сообщения');
+    }
+  })
+  .catch(error => {
+    console.error('Error sending message:', error);
+    alert('Ошибка отправки сообщения');
+  });
+}
+
+function handleStatusUpdate(event, threadId) {
+  event.preventDefault();
+  const form = event.target;
+  const formData = new FormData(form);
+  
+  fetch(form.action, {
+    method: 'POST',
+    body: formData,
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      // Обновляем текст статуса в DOM без перезагрузки треда
+      const statusText = form.closest('.employer-application-card').querySelector('strong');
+      if (statusText) {
+        statusText.textContent = data.status;
+      }
+      // Перезагружаем тред для обновления содержимого
+      currentThreadId = null;
+      loadThread(threadId);
+    } else {
+      alert('Ошибка обновления статуса');
+    }
+  })
+  .catch(error => {
+    console.error('Error updating status:', error);
+    alert('Ошибка обновления статуса');
+  });
+}
+</script>
+
+{% if open_thread_id %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    loadThread({{ open_thread_id }});
+  });
+</script>
+{% endif %}
+
+{% endblock %}

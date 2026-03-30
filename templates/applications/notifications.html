@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+
+{% block title %}Уведомления — Трамплин{% endblock %}
+
+{% block extra_head %}
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100vh !important;
+  }
+  main {
+    flex: 1 0 auto !important;
+  }
+  footer {
+    flex-shrink: 0 !important;
+    margin-top: auto !important;
+  }
+  .notification-item {
+    border-radius: 12px;
+    margin-bottom: 12px;
+    padding: 16px;
+    text-decoration: none;
+    gap: 10px;
+  }
+  .notification-item.unread {
+    background: #FFF8E1 !important;
+  }
+  .notification-item.read {
+    background: #E5E5E5 !important;
+  }
+  .notification-header {
+    font-weight: 600;
+    color: #000;
+    margin-bottom: 4px;
+  }
+  .notification-company {
+    color: #6B7280;
+    font-size: 14px;
+    margin-left: 8px;
+  }
+  .notification-message {
+    color: #6B7280;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .notification-date {
+    color: #9CA3AF;
+    font-size: 12px;
+  }
+  .notification-check {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #FAE49D;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+    flex-shrink: 0;
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+  .notification-check.read {
+    background: #D1D5DB;
+  }
+  .notification-check svg {
+    width: 16px;
+    height: 16px;
+    color: #D1B868;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container pt-0 pb-4" style="max-width: 800px;">
+  <div class="d-flex justify-content-between align-items-center mb-4" style="margin-top: 20px;">
+    <h1 class="h5 mb-0">Уведомления</h1>
+    <button class="btn" style="background: #60A2E2; color: white; border-radius: 8px; padding: 6px 12px; font-size: 12px;" onclick="markAllRead()" id="markAllReadBtn">
+      Отметить все как прочитанные
+    </button>
+  </div>
+
+  {% if notifications %}
+    <div class="notifications-list">
+      {% for notification in notifications %}
+        {% if notification.opportunity_id %}
+          <a href="{% if notification.notification_type == 'new_application' or notification.notification_type == 'student_referral' %}{% url 'opportunity_applications' notification.opportunity_id %}{% else %}/opportunities/{{ notification.opportunity_id }}/{% endif %}" 
+             class="notification-item d-flex justify-content-between align-items-start {% if not notification.is_read %}unread{% else %}read{% endif %}" 
+             data-notification-id="{{ notification.id }}">
+        {% elif notification.notification_type == 'friend_request' or notification.notification_type == 'friend_accepted' %}
+          <a href="{% url 'student_contacts' %}?tab=requests" 
+             class="notification-item d-flex justify-content-between align-items-start {% if not notification.is_read %}unread{% else %}read{% endif %}" 
+             data-notification-id="{{ notification.id }}">
+        {% else %}
+          <div class="notification-item d-flex justify-content-between align-items-start {% if not notification.is_read %}unread{% else %}read{% endif %}" 
+               data-notification-id="{{ notification.id }}">
+        {% endif %}
+          <div class="flex-grow-1">
+            <div class="notification-header">
+              {{ notification.opportunity_title|default:notification.company_name|default:"Уведомление" }}
+              {% if notification.company_name and notification.opportunity_title %}
+                <span class="notification-company">{{ notification.company_name }}</span>
+              {% endif %}
+            </div>
+            <div class="notification-message">{{ notification.message }}</div>
+            <div class="notification-date">{{ notification.created_at|date:"d.m.Y H:i" }}</div>
+          </div>
+          {% if not notification.is_read %}
+            <button type="button" class="notification-check" data-notification-id="{{ notification.id }}" title="Отметить как прочитанное">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+          {% else %}
+            <div class="notification-check read">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+          {% endif %}
+        {% if notification.opportunity_id or notification.notification_type == 'friend_request' or notification.notification_type == 'friend_accepted' %}
+          </a>
+        {% else %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-center py-5">
+      <div class="mb-3">
+        <div style="font-size: 48px;">📬</div>
+      </div>
+      <h5>У вас нет уведомлений</h5>
+      <p class="text-muted">
+        {% if user.role == 'student' %}
+          Когда работодатели ответят на ваши отклики или появятся новые подходящие вакансии, вы увидите уведомления здесь.
+        {% elif user.role == 'employer' %}
+          Когда студенты откликнутся на ваши вакансии, вы увидите уведомления здесь.
+        {% elif user.role == 'curator' %}
+          Когда компании подадут запросы на верификацию, вы увидите уведомления здесь.
+        {% endif %}
+      </p>
+      <a href="/" class="btn btn-primary">На главную</a>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+  function updateNotificationBadge() {
+    // Обновляем счётчик в шапке
+    const unreadCount = document.querySelectorAll('.notification-item.unread').length;
+    const badges = document.querySelectorAll('#notificationCount');
+    badges.forEach(badge => {
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    });
+  }
+
+  function markAsRead(notificationId) {
+    fetch(`/applications/notifications/mark-read/${notificationId}/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const element = document.querySelector(`.notification-item[data-notification-id="${notificationId}"]`);
+        if (element) {
+          element.classList.remove('unread');
+          element.classList.add('read');
+          const button = element.querySelector('.notification-check');
+          if (button) {
+            button.classList.add('read');
+            button.disabled = true;
+            button.replaceWith(button.cloneNode(true)); // Удаляем все обработчики
+          }
+        }
+        // Обновляем счётчик в шапке
+        updateNotificationBadge();
+      }
+    });
+  }
+
+  function markAllRead() {
+    fetch('/applications/notifications/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Обновляем все непрочитанные уведомления в DOM
+        document.querySelectorAll('.notification-item.unread').forEach(element => {
+          element.classList.remove('unread');
+          element.classList.add('read');
+          const button = element.querySelector('.notification-check');
+          if (button && !button.classList.contains('read')) {
+            button.classList.add('read');
+            button.disabled = true;
+            button.replaceWith(button.cloneNode(true)); // Удаляем все обработчики
+          }
+        });
+        
+        // Скрываем кнопку "Отметить все как прочитанные"
+        const markAllBtn = document.getElementById('markAllReadBtn');
+        if (markAllBtn) {
+          markAllBtn.style.display = 'none';
+        }
+        
+        // Обновляем счётчик в шапке
+        updateNotificationBadge();
+      }
+    });
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  // Добавляем обработчики событий после загрузки страницы
+  document.addEventListener('DOMContentLoaded', function() {
+    // Обработчики для кнопок отметки как прочитанное (БЕЗ перехода)
+    document.querySelectorAll('.notification-check:not(.read)').forEach(button => {
+      button.addEventListener('click', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const notificationId = this.getAttribute('data-notification-id');
+        if (notificationId) {
+          // Находим родительский элемент уведомления
+          const notificationItem = this.closest('.notification-item');
+          
+          // Сразу обновляем DOM с принудительной перерисовкой
+          if (notificationItem) {
+            notificationItem.classList.remove('unread');
+            notificationItem.classList.add('read');
+            // Устанавливаем стиль напрямую для гарантированного изменения
+            notificationItem.style.background = '#E5E5E5';
+            // Принудительная перерисовка
+            void notificationItem.offsetHeight;
+          }
+          this.classList.add('read');
+          this.style.background = '#D1D5DB';
+          this.disabled = true;
+          
+          // Обновляем счётчик в шапке
+          updateNotificationBadge();
+          
+          // Отправляем запрос на сервер
+          fetch(`/applications/notifications/mark-read/${notificationId}/`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken')
+            }
+          }).catch(err => console.error('Error marking as read:', err));
+        }
+      });
+    });
+    
+    // Обработчики для самих уведомлений - отмечаем как прочитанное при клике И переходим
+    document.querySelectorAll('.notification-item.unread').forEach(item => {
+      item.addEventListener('click', function(event) {
+        // Если клик был по кнопке галочки, не обрабатываем (она сама обработает)
+        if (event.target.closest('.notification-check')) {
+          return;
+        }
+        
+        const notificationId = this.getAttribute('data-notification-id');
+        const href = this.getAttribute('href');
+        
+        if (notificationId) {
+          // Сразу обновляем DOM с принудительной перерисовкой
+          this.classList.remove('unread');
+          this.classList.add('read');
+          // Устанавливаем стиль напрямую для гарантированного изменения
+          this.style.background = '#E5E5E5';
+          // Принудительная перерисовка
+          void this.offsetHeight;
+          
+          const button = this.querySelector('.notification-check');
+          if (button && !button.classList.contains('read')) {
+            button.classList.add('read');
+            button.style.background = '#D1D5DB';
+            button.disabled = true;
+          }
+          
+          // Обновляем счётчик в шапке
+          updateNotificationBadge();
+          
+          // Отправляем запрос на сервер
+          fetch(`/applications/notifications/mark-read/${notificationId}/`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken')
+            }
+          }).catch(err => console.error('Error marking as read:', err));
+          
+          // Переходим по ссылке (браузер сам обработает клик по ссылке)
+          // Не нужно preventDefault, так как это ссылка
+        }
+      });
+    });
+  });</script>
+{% endblock %}

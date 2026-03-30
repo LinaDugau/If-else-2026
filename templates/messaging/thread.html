@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Чат — Трамплин{% endblock %}
+{% block content %}
+<div class="container-fluid py-3" style="max-width: 1200px; height: calc(100vh - 120px);">
+  <div class="row g-3 h-100">
+    <!-- Left Panel: Conversations List (мини версия для навигации) -->
+    <div class="col-12 col-md-3 d-none d-md-block">
+      <div class="bg-white shadow-sm rounded-3 h-100 overflow-auto">
+        <div class="p-3 border-bottom">
+          <a href="{% url 'messaging_inbox' %}" class="text-decoration-none small" style="color: #6B7280;">← Назад к списку</a>
+        </div>
+        <div class="p-2">
+          <div class="conversation-item p-2 rounded-3 active" style="background: #DBEAFE;">
+            <div class="d-flex gap-2 align-items-start">
+              <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: #E5E7EB;">
+                <span class="text-secondary" style="font-size: 12px; font-weight: 500;">{{ other.username.0|upper }}</span>
+              </div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="fw-semibold text-truncate" style="font-size: 13px;">{{ other.username }}</div>
+                <div class="text-truncate" style="font-size: 11px; color: #9CA3AF;">{{ other.full_name|default:"" }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Active Thread -->
+    <div class="col-12 col-md-9 d-flex flex-column" style="height: calc(100vh - 220px);">
+      <!-- Thread Header (transparent background) -->
+      <div class="p-3 d-flex justify-content-between align-items-center mb-2" style="background: transparent;">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="fw-semibold" style="font-size: 16px; color: #111827;">{{ other.username }}</span>
+            {% if other.full_name %}
+            <span style="font-size: 14px; color: #6B7280;">{{ other.full_name }}</span>
+            {% endif %}
+            {% include "includes/user_blocked_badge.html" with blocked_user=other only %}
+          </div>
+          <div style="font-size: 13px; color: #60A2E2;">
+            {% if other.role == 'employer' and other.company %}
+              {{ other.company.name }}
+            {% elif other.university %}
+              {{ other.university }}
+            {% else %}
+              {{ other.get_role_display }}
+            {% endif %}
+            {% if other.city %}· {{ other.city }}{% endif %}
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'profile' other.id %}" class="btn btn-link p-1" style="color: #60A2E2;" target="_blank">
+            <svg viewBox="0 0 19 19" xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="none">
+              <rect width="19.000000" height="19.000000" fill="none"/>
+              <path d="M13.0625 4.67969C13.0625 6.6472 11.4675 8.24219 9.5 8.24219C7.53249 8.24219 5.9375 6.6472 5.9375 4.67969C5.9375 2.71217 7.53249 1.11719 9.5 1.11719C11.4675 1.11719 13.0625 2.71217 13.0625 4.67969ZM2.375 14.7733C2.375 18.9296 16.625 18.9296 16.625 14.7733C16.625 7.49989 2.375 7.42567 2.375 14.7733Z" fill="#60A2E2" fill-rule="evenodd"/>
+            </svg>
+          </a>
+          <form method="post" action="{% url 'messaging_delete_thread' thread.id %}" class="d-inline" onsubmit="return confirm('Удалить переписку для вас? Восстановить её будет нельзя.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link p-1">
+              <svg viewBox="0 0 19 19" xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="none">
+                <rect width="19.000000" height="19.000000" fill="none"/>
+                <path d="M7.91699 8.70801L7.91699 13.458" stroke="#D22D33" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000"/>
+                <path d="M11.083 8.70801L11.083 13.458" stroke="#D22D33" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000"/>
+                <path d="M15.0413 4.75L15.0413 15.8333C15.0413 16.1113 14.9682 16.3843 14.8292 16.625C14.6902 16.8657 14.4904 17.0656 14.2497 17.2045C14.009 17.3435 13.7359 17.4167 13.458 17.4167L5.54134 17.4167C5.26341 17.4167 4.99037 17.3435 4.74967 17.2045C4.50898 17.0656 4.3091 16.8657 4.17013 16.625C4.03117 16.3843 3.95801 16.1113 3.95801 15.8333L3.95801 4.75" fill-rule="nonzero" stroke="#D22D33" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000"/>
+                <path d="M2.375 4.75L16.625 4.75" stroke="#D22D33" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000"/>
+                <path d="M6.33301 4.74967L6.33301 3.16634C6.33301 2.88841 6.40617 2.61537 6.54513 2.37467C6.6841 2.13398 6.88398 1.9341 7.12467 1.79513C7.36537 1.65617 7.63841 1.58301 7.91634 1.58301L11.083 1.58301C11.3609 1.58301 11.634 1.65617 11.8747 1.79513C12.1154 1.9341 12.3152 2.13398 12.4542 2.37467C12.5932 2.61537 12.6663 2.88841 12.6663 3.16634L12.6663 4.74967" fill-rule="nonzero" stroke="#D22D33" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.000000"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Employer Application Card (white background, outside container) -->
+      {% if user.role == 'employer' and thread.opportunity and thread.opportunity.company.owner_id == user.id %}
+        {% if application %}
+        <div class="mb-2 bg-white" style="border-radius: 20px; padding: 16px;">
+          <div class="fw-semibold mb-2" style="font-size: 14px;">Отклик на вакансию</div>
+          <p class="small mb-3" style="font-size: 13px; color: #374151;">
+            Студент <a href="{% url 'profile' application.user.id %}" style="color: #60A2E2; text-decoration: none;">{{ application.user.username }}</a>{% include "includes/user_blocked_badge.html" with blocked_user=application.user only %}
+            подал заявку. Текущий статус: <strong>{{ application.get_status_display }}</strong>
+          </p>
+          <form method="post" action="{% url 'messaging_application_status' thread.id %}" class="d-flex flex-wrap gap-2 align-items-center">
+            {% csrf_token %}
+            <label class="small mb-0" style="font-size: 13px; color: #6B7280;">Решение по кандидату</label>
+            <select name="status" class="form-select form-select-sm" style="max-width: 140px; font-size: 13px;" required>
+              {% if application.status == 'sent' or application.status == 'viewed' %}
+              <option value="" selected disabled>Выберите</option>
+              {% endif %}
+              <option value="accepted" {% if application.status == 'accepted' %}selected{% endif %}>Принят</option>
+              <option value="rejected" {% if application.status == 'rejected' %}selected{% endif %}>Отклонён</option>
+              <option value="reserve" {% if application.status == 'reserve' %}selected{% endif %}>В резерве</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm" style="background: #60A2E2; border: none;">Сохранить</button>
+          </form>
+        </div>
+        {% endif %}
+      {% endif %}
+
+      <!-- Student Application Card (white background, outside container) -->
+      {% if user.role == 'student' and thread.application and thread.application.user_id == user.id %}
+      <div class="mb-2 bg-white" style="border-radius: 10px; padding: 10px; border: 1px solid #E0E1E3;">
+        <span style="font-size: 14px; color: #6B7280;">Ваш отклик:</span>
+        <span style="font-size: 14px; color: #111827; font-weight: 500;">{{ thread.application.get_status_display }}</span>
+      </div>
+      {% endif %}
+
+      <!-- Blocked User Warning (no white background) -->
+      {% if not other.is_active %}
+      <div class="mb-2 alert alert-warning py-2 small mb-0" role="alert">
+        Собеседник заблокирован. Новые сообщения в этот чат отправить нельзя.
+      </div>
+      {% endif %}
+
+      <!-- Thread Content (white background) -->
+      <div class="d-flex flex-column flex-grow-1 bg-white shadow-sm" style="min-height: 500px; border-radius: 20px;">
+        <!-- Messages -->
+        <div class="flex-grow-1 overflow-auto p-3" id="messages-container">
+          {% for m in messages_list %}
+          <div class="mb-3 {% if m.sender_id == user.id %}d-flex justify-content-end{% endif %}">
+            <div class="{% if m.sender_id == user.id %}chat-bubble-own{% else %}chat-bubble-other{% endif %}">
+              <div class="chat-msg-body">{% if m.is_html %}{{ m.body|safe }}{% else %}{{ m.body|urlize|linebreaksbr }}{% endif %}</div>
+              <div class="chat-time">{{ m.created_at|date:"d.m.Y H:i" }}</div>
+            </div>
+          </div>
+          {% empty %}
+          <div class="d-flex align-items-center justify-content-center h-100 text-muted">
+            <div class="text-center">
+              <p>Нет сообщений. Начните диалог!</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Input -->
+        <div class="p-3 border-top">
+          <form method="post" action="{% url 'messaging_send' thread.id %}" class="d-flex gap-2 align-items-center">
+            {% csrf_token %}
+            <input type="text" name="body" class="form-control" placeholder="Введите сообщение" required {% if not other.is_active %}disabled{% endif %} style="background: #F3F4F6; border: none; border-radius: 8px; padding: 12px 16px;">
+            <button type="submit" class="btn btn-link p-0 d-flex align-items-center justify-content-center" style="width: 31px; height: 31px; border: none; background: none;" {% if not other.is_active %}disabled{% endif %}>
+              <svg viewBox="0 0 31 31" xmlns="http://www.w3.org/2000/svg" width="31" height="31" fill="none">
+                <circle cx="15.5" cy="15.5" r="15.5" fill="#4285C5"/>
+                <path d="M15.9952 11.25C16.765 12.5833 15.8027 14.25 14.2631 14.25L4.73686 14.25C3.19726 14.25 2.23501 12.5833 3.00481 11.25L7.76795 3C8.53775 1.66667 10.4623 1.66667 11.2321 3L15.9952 11.25Z" fill="white" fill-rule="evenodd" transform="matrix(0,1,-1,0,25,6)"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .chat-bubble-own {
+    background: #60A2E2;
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px 12px 4px 12px;
+    max-width: 70%;
+    display: inline-block;
+  }
+  .chat-bubble-other {
+    background: white;
+    color: #111827;
+    padding: 12px 16px;
+    border-radius: 12px 12px 12px 4px;
+    max-width: 70%;
+    display: inline-block;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .chat-time {
+    font-size: 11px;
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+  .chat-bubble-own .chat-time {
+    color: white;
+  }
+  .chat-bubble-other .chat-time {
+    color: #6B7280;
+  }
+  .chat-msg-body a {
+    word-break: break-all;
+    color: inherit;
+    text-decoration: underline;
+  }
+  .chat-bubble-own .chat-msg-body a {
+    color: #e0f2fe;
+  }
+</style>
+{% endblock %}

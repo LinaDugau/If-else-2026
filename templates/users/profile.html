@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block title %}Профиль — Трамплин{% endblock %}
+{% block content %}
+<div class="container pt-0 pb-4" style="max-width: 980px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2" style="margin-top: 30px;">
+    <div class="d-flex align-items-center gap-3">
+      {% if profile_user.role == 'employer' and company and company.logo %}
+        <img src="{{ company.logo.url }}" alt="{{ company.name }}" class="rounded" style="width: 80px; height: 80px; object-fit: cover;">
+      {% elif profile_user.avatar %}
+        <img src="{{ profile_user.avatar.url }}" alt="{{ profile_user.username }}" class="rounded-circle" style="width: 80px; height: 80px; object-fit: cover;">
+      {% else %}
+        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+          <span class="text-white fs-3">{{ profile_user.username.0|upper }}</span>
+        </div>
+      {% endif %}
+      <div>
+        {% if profile_user.role == 'employer' %}
+          <h1 class="h4 mb-1">{% if company %}{{ company.name }}{% else %}Компания{% endif %}</h1>
+          <div class="text-muted">@{{ profile_user.username }} · Работодатель{% include "includes/user_blocked_badge.html" with blocked_user=profile_user only %}</div>
+        {% else %}
+          <h1 class="h4 mb-1">Профиль соискателя</h1>
+          <div class="text-muted">@{{ profile_user.username }} · Студент{% include "includes/user_blocked_badge.html" with blocked_user=profile_user only %}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      {% if is_owner %}
+        {% if profile_user.role == 'student' %}
+          <a class="btn btn-outline-secondary" href="/applications/student/">Редактировать в кабинете</a>
+        {% else %}
+          <a class="btn btn-outline-secondary" href="/employer/dashboard/">Редактировать профиль</a>
+          <a class="btn btn-outline-secondary" href="/employer/opportunities/">Резюме</a>
+        {% endif %}
+      {% elif user.role == 'employer' and profile_user.role == 'student' %}
+        {% if profile_user.is_active %}
+        <a class="btn" href="{% url 'messaging_employer_to_student' profile_user.id %}" style="background: #60A2E2; color: white; border: none; border-radius: 8px; padding: 10px 24px; font-size: 14px; font-weight: 500;">Написать</a>
+        {% else %}
+        <button type="button" class="btn btn-secondary" disabled>Написать (заблокирован)</button>
+        {% endif %}
+      {% elif user.role == 'student' and profile_user.role == 'student' %}
+        {% if is_contact %}
+          {% if profile_user.is_active %}
+          <a class="btn" href="{% url 'messaging_compose_contact' profile_user.id %}" style="background: #60A2E2; color: white; border: none; border-radius: 8px; padding: 10px 24px; font-size: 14px; font-weight: 500;">Сообщения</a>
+          {% else %}
+          <button type="button" class="btn" disabled style="background: #60A2E2; color: white; border: none; border-radius: 8px; padding: 10px 24px; font-size: 14px; font-weight: 500;">Сообщения (заблокирован)</button>
+          {% endif %}
+          <button class="btn" type="button" disabled style="background: #706F6F; color: white; border: none; border-radius: 8px; padding: 10px 24px; font-size: 14px; font-weight: 500;">В контактах</button>
+        {% else %}
+          <form method="post" action="/networking/add/{{ profile_user.id }}/">
+            {% csrf_token %}
+            <button class="btn" type="submit" style="background: #60A2E2; border-color: #60A2E2; color: white;">Добавить в контакты</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not profile_user.is_active %}
+  <div class="alert alert-warning mt-3 mb-0" role="alert">
+    Аккаунт заблокирован модератором: вход на сайт для этого пользователя закрыт.
+  </div>
+  {% endif %}
+
+  {% if profile_hidden %}
+  <div class="card mt-3 border-0" style="background: #F8F9FA; margin-top: 30px;">
+    <div class="card-body text-center py-5">
+      <div class="d-flex justify-content-center mb-4">
+        <div style="width: 80px; height: 80px; background: #E9ECEF; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" stroke="#6C757D" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+      </div>
+      <h5 class="mb-2" style="color: #495057; font-weight: 500;">Профиль скрыт</h5>
+      <p class="text-muted mb-4" style="color: #6C757D; font-size: 16px;">Этот пользователь скрыл свой профиль от просмотра</p>
+      {% if user.role == 'student' and profile_user.role == 'student' %}
+        {% if not is_contact %}
+        <p class="text-muted mb-4" style="color: #6C757D; font-size: 14px;">Добавьте пользователя в контакты, чтобы увидеть его профиль</p>
+        <form method="post" action="/networking/add/{{ profile_user.id }}/" class="d-inline">
+          {% csrf_token %}
+          <button class="btn px-4 py-2" type="submit" style="background: #60A2E2; border-color: #60A2E2; color: white;">Добавить в контакты</button>
+        </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+
+  {% if profile_user.role == 'employer' %}
+  <div class="card mt-3">
+    <div class="card-body">
+      <div class="fw-semibold mb-2">О компании</div>
+      {% if company %}
+        <p class="mb-2">{{ company.description|default:"Описание не указано."|linebreaks }}</p>
+        <div class="small text-muted">Город: {{ company.city|default:"—" }}</div>
+        {% if company.website %}
+        <div class="mt-2"><a href="{{ company.website }}" target="_blank" rel="noopener">{{ company.website }}</a></div>
+        {% endif %}
+        {% if company.verified %}
+        <span class="badge bg-success mt-2">Верифицирована</span>
+        {% endif %}
+      {% else %}
+        <p class="text-muted mb-0">Компания ещё не заполнена в кабинете.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if user.role == 'curator' and company %}
+  <div class="card mt-3" style="border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+    <div class="card-header" style="background: #6c757d; color: white; border-radius: 12px 12px 0 0; padding: 12px 16px;">
+      <div style="font-weight: 600; font-size: 14px;">Информация для верификации (видно только кураторам)</div>
+    </div>
+    <div class="card-body" style="padding: 1.25rem;">
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <div style="font-size: 12px; color: #6c757d; margin-bottom: 4px;">Корпоративный email</div>
+          <div style="font-size: 14px;">{{ company.corporate_email|default:"—" }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div style="font-size: 12px; color: #6c757d; margin-bottom: 4px;">ИНН</div>
+          <div style="font-size: 14px;">{{ company.inn|default:"—" }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div style="font-size: 12px; color: #6c757d; margin-bottom: 4px;">Статус верификации</div>
+          <div>
+            {% if company.verified %}
+              <span class="badge" style="background: #198754; color: white; font-size: 11px; padding: 4px 12px; border-radius: 20px;">Верифицирована</span>
+            {% elif company.verification_requested %}
+              <span class="badge" style="background: #ffc107; color: #000; font-size: 11px; padding: 4px 12px; border-radius: 20px;">На проверке</span>
+            {% elif company.verification_rejected %}
+              <span class="badge" style="background: #dc3545; color: white; font-size: 11px; padding: 4px 12px; border-radius: 20px;">Отклонена</span>
+            {% else %}
+              <span class="badge" style="background: #6c757d; color: white; font-size: 11px; padding: 4px 12px; border-radius: 20px;">Не запрошена</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div style="font-size: 12px; color: #6c757d; margin-bottom: 4px;">Владелец компании</div>
+          <div style="font-size: 14px;">{{ profile_user.username }} ({{ profile_user.email }})</div>
+        </div>
+        {% if company.verification_documents %}
+        <div class="col-12">
+          <div style="font-size: 12px; color: #6c757d; margin-bottom: 4px;">Ссылки на документы</div>
+          <div style="font-size: 13px; color: #333;">{{ company.verification_documents }}</div>
+        </div>
+        {% endif %}
+        {% if company.verification_files.all %}
+        <div class="col-12">
+          <div style="font-size: 12px; color: #6c757d; margin-bottom: 8px;">Загруженные файлы</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for vf in company.verification_files.all %}
+            <a href="{{ vf.file.url }}" class="btn btn-sm" target="_blank" rel="noopener" style="background: #e3f2fd; color: #60A2E2; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; text-decoration: none;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#60A2E2" class="me-1" viewBox="0 0 16 16">
+                <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z"/>
+                <path d="M4.603 14.087a.8.8 0 0 1-.438-.42c-.195-.388-.13-.776.08-1.102.198-.307.526-.568.897-.787a7.7 7.7 0 0 1 1.482-.645 20 20 0 0 0 1.062-2.227 7.3 7.3 0 0 1-.43-1.295c-.086-.4-.119-.796-.046-1.136.075-.354.274-.672.65-.823.192-.077.4-.12.602-.077a.7.7 0 0 1 .477.365c.088.164.12.356.127.538.007.188-.012.396-.047.614-.084.51-.27 1.134-.52 1.794a11 11 0 0 0 .98 1.686 5.8 5.8 0 0 1 1.334.05c.364.066.734.195.96.465.12.144.193.32.2.518.007.192-.047.382-.138.563a1.04 1.04 0 0 1-.354.416.86.86 0 0 1-.51.138c-.331-.014-.654-.196-.933-.417a5.7 5.7 0 0 1-.911-.95 11.7 11.7 0 0 0-1.997.406 11.3 11.3 0 0 1-1.021 1.51c-.29.35-.608.655-.926.787a.8.8 0 0 1-.58.029m1.379-1.901q-.25.115-.459.238c-.328.194-.541.383-.647.547-.094.145-.096.25-.04.361q.016.032.026.044l.035-.012c.137-.056.355-.235.635-.572a8 8 0 0 0 .45-.606m1.64-1.33a13 13 0 0 1 1.01-.193 12 12 0 0 1-.51-.858 21 21 0 0 1-.5 1.05zm2.446.45q.226.245.435.41c.24.19.407.253.498.256a.1.1 0 0 0 .07-.015.3.3 0 0 0 .094-.125.44.44 0 0 0 .059-.2.1.1 0 0 0-.026-.063c-.052-.062-.2-.152-.518-.209a4 4 0 0 0-.612-.053zM8.078 7.8a7 7 0 0 0 .2-.828q.046-.282.038-.465a.6.6 0 0 0-.032-.198.5.5 0 0 0-.145.04c-.087.035-.158.106-.196.283-.04.192-.03.469.046.822q.036.167.09.346z"/>
+              </svg>
+              Файл {{ forloop.counter }}
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        {% if company.rejection_reason %}
+        <div class="col-12">
+          <div style="font-size: 12px; color: #6c757d; margin-bottom: 4px;">Причина отклонения</div>
+          <div style="background: #fff3cd; border: none; border-radius: 8px; padding: 12px; font-size: 13px; color: #333;">{{ company.rejection_reason }}</div>
+        </div>
+        {% endif %}
+      </div>
+      
+      {% if company.verification_requested and not company.verified %}
+      <hr style="border-color: #f0f0f0; margin: 1.25rem 0;">
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="/curator/verify-company/{{ company.id }}/" class="btn" onclick="return confirm('Подтвердить верификацию компании «{{ company.name }}»?');" style="background: #198754; color: white; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px; text-decoration: none;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-1" viewBox="0 0 16 16">
+            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+            <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>
+          </svg>
+          Подтвердить верификацию
+        </a>
+        <a href="/curator/reject-company/{{ company.id }}/" class="btn" onclick="return confirm('Отклонить верификацию компании «{{ company.name }}»?');" style="background: #e5e7eb; color: #374151; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px; text-decoration: none;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-1" viewBox="0 0 16 16">
+            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+            <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708"/>
+          </svg>
+          Отклонить верификацию
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="card mt-3" style="background: white; border-radius: 16px; padding: 32px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+    <div class="card-body" style="padding: 0;">
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <div class="text-muted small">ФИО</div>
+          <div>{{ profile_user.full_name|default:"—" }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="text-muted small">Email</div>
+          <div>{{ profile_user.email|default:"—" }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="text-muted small">ВУЗ</div>
+          <div>{{ profile_user.university|default:"—" }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="text-muted small">Год выпуска</div>
+          <div>{% if profile_user.graduation_year %}{{ profile_user.graduation_year }}{% else %}—{% endif %}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="text-muted small">Город</div>
+          <div>{{ profile_user.city|default:"—" }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="text-muted small">Телефон</div>
+          <div>{{ profile_user.phone|default:"—" }}</div>
+        </div>
+        {% if profile_user.bio %}
+        <div class="col-12">
+          <div class="text-muted small">О себе</div>
+          <div>{{ profile_user.bio|linebreaks }}</div>
+        </div>
+        {% endif %}
+        {% if profile_user.skills %}
+        <div class="col-12">
+          <div class="text-muted small">Навыки</div>
+          <div>{{ profile_user.skills }}</div>
+        </div>
+        {% endif %}
+        <div class="col-12 d-flex gap-3 flex-wrap">
+          {% if profile_user.github_url %}
+          <div>
+            <div class="text-muted small">GitHub</div>
+            <a href="{{ profile_user.github_url }}" target="_blank" rel="noopener">{{ profile_user.github_url }}</a>
+          </div>
+          {% endif %}
+          {% if profile_user.portfolio_url %}
+          <div>
+            <div class="text-muted small">Портфолио</div>
+            <a href="{{ profile_user.portfolio_url }}" target="_blank" rel="noopener">{{ profile_user.portfolio_url }}</a>
+          </div>
+          {% endif %}
+          {% if profile_user.linkedin_url %}
+          <div>
+            <div class="text-muted small">LinkedIn</div>
+            <a href="{{ profile_user.linkedin_url }}" target="_blank" rel="noopener">{{ profile_user.linkedin_url }}</a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-3" style="background: white; border-radius: 16px; padding: 32px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+    <div class="card-body" style="padding: 0;">
+      <div class="fw-semibold">Отклики</div>
+      {% if can_view_applications %}
+      <div class="list-group list-group-flush mt-2">
+        {% for a in applications %}
+        <a class="list-group-item list-group-item-action" href="/opportunities/{{ a.opportunity.id }}/">
+          <div class="d-flex justify-content-between">
+            <div class="fw-semibold">{{ a.opportunity.title }}</div>
+            <span class="badge text-bg-light">{{ a.get_status_display }}</span>
+          </div>
+          <div class="text-muted small">{{ a.opportunity.company.name }} · {{ a.opportunity.city }}</div>
+        </a>
+        {% empty %}
+        <div class="list-group-item">Пока нет откликов</div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-muted mt-2">Отклики скрыты настройками приватности.</div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

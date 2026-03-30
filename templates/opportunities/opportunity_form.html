@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}{% if mode == 'edit' %}Редактирование{% else %}Создание{% endif %} — Трамплин{% endblock %}
+{% block extra_css %}
+<style>
+.form-control,
+form.card .mb-3 .form-control,
+form.card .mb-3 input,
+form.card .mb-3 textarea,
+form.card .mb-3 select {
+  width: 100% !important;
+  padding: .375rem .75rem !important;
+  font-size: 1rem !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  color: var(--bs-body-color) !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-color: var(--bs-body-bg) !important;
+  background-clip: padding-box !important;
+  border: var(--bs-border-width) solid var(--bs-border-color) !important;
+  border-radius: var(--bs-border-radius) !important;
+  transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out !important;
+}
+.card input[type="text"]:focus,
+.card input[type="number"]:focus,
+.card input[type="datetime-local"]:focus,
+.card input[type="date"]:focus,
+.card textarea:focus,
+.card select:focus {
+  border-color: #D1D5DB;
+  outline: none;
+  background: white;
+}
+.card textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+.card .mb-3 {
+  display: block;
+  width: 100%;
+}
+.card .mb-3 label.form-label,
+.card .mb-3 .form-label {
+  display: block !important;
+  width: 100% !important;
+  color: #6B7280;
+  font-size: 14px;
+  margin-bottom: 8px;
+  float: none !important;
+}
+.card .mb-3 input,
+.card .mb-3 textarea,
+.card .mb-3 select,
+.card .mb-3 .form-control {
+  display: block !important;
+  width: 100% !important;
+}
+.card .form-label {
+  color: #6B7280;
+  font-size: 14px;
+  margin-bottom: 8px;
+  display: block;
+}
+</style>
+{% endblock %}
+{% block content %}
+  <div class="container pt-0 pb-4" style="max-width: 860px;">
+    <h1 class="h4 mb-3">{% if mode == 'edit' %}Редактирование возможности{% else %}Новая возможность{% endif %}</h1>
+
+    <form method="post" class="card" style="background: white; border-radius: 16px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: none;">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      <div class="mb-3">
+        <label class="form-label">Название</label><br>
+        <div style="width: 100%;">{{ form.title }}</div>
+        <div class="text-danger small">{{ form.title.errors }}</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Описание</label><br>
+        {{ form.description }}
+        <div class="text-danger small">{{ form.description.errors }}</div>
+        <div class="form-text">Подробное описание вакансии, требования и обязанности</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Необходимые навыки</label><br>
+        {{ form.required_skills }}
+        <div class="text-danger small">{{ form.required_skills.errors }}</div>
+        <div class="form-text">Укажите необходимые навыки через запятую (например: Python, Django, PostgreSQL)</div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label class="form-label">Тип</label>
+          {{ form.type }}
+          <div class="text-danger small">{{ form.type.errors }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label">Формат</label>
+          {{ form.format }}
+          <div class="text-danger small">{{ form.format.errors }}</div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Местоположение</label><br>
+        {{ form.address }}
+        {{ form.city }}
+        <div class="text-danger small">{{ form.address.errors }}</div>
+        <div class="form-text">Для удаленной работы укажите город, для офиса/гибрида - полный адрес</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Срок действия / дата мероприятия</label><br>
+        {{ form.deadline }}
+        <div class="text-danger small">{{ form.deadline.errors }}</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Зарплата, ₽/мес (необязательно)</label>
+        <div class="row g-2">
+          <div class="col-6">
+            {{ form.salary_min }}
+            <div class="form-text small">от</div>
+          </div>
+          <div class="col-6">
+            {{ form.salary_max }}
+            <div class="form-text small">до</div>
+          </div>
+        </div>
+        <div class="text-danger small">{{ form.salary_min.errors }}{{ form.salary_max.errors }}</div>
+        <div class="form-text">Если не указать — в карточке будет «не указана».</div>
+      </div>
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <hr class="my-4">
+      <div class="fw-semibold mb-2">Публикация на сайте</div>
+      <div class="mb-3">
+        {{ form.publish_mode }}
+        <div class="text-danger small">{{ form.publish_mode.errors }}</div>
+      </div>
+      <div class="mb-3" id="scheduled-publish-wrap"
+        {% if form.instance.pk and form.instance.scheduled_publish_at %}
+        {% timezone "UTC" %}
+        data-utc-iso="{{ form.instance.scheduled_publish_at|date:'c' }}"
+        {% endtimezone %}
+        {% endif %}>
+        <label class="form-label" for="{{ form.scheduled_publish_at.id_for_label }}">Дата и время публикации</label>
+        {{ form.scheduled_publish_at }}
+        {{ form.scheduled_publish_at_utc }}
+        {{ form.scheduled_tz_offset_minutes }}
+        <div class="form-text">Без секунд: момент публикации считается по <strong>часовому поясу этого устройства</strong> (на сервер уходит точное время в UTC).</div>
+        <div class="text-danger small">{{ form.scheduled_publish_at.errors }}</div>
+      </div>
+
+      <div class="mt-4">
+        <button type="submit" class="btn w-100" style="background: #60A2E2; color: white; border: none; margin-bottom: 12px;">Сохранить</button>
+        <a href="/employer/dashboard/" class="btn w-100" style="background: #6B7280; color: white; border: none;">Отмена</a>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // Применяем стили к полям формы
+    document.addEventListener('DOMContentLoaded', function() {
+      const fields = document.querySelectorAll('.form-control, input[type="text"], input[type="number"], input[type="datetime-local"], input[type="date"], textarea, select');
+      fields.forEach(function(field) {
+        field.style.width = '100%';
+        field.style.padding = '.375rem .75rem';
+        field.style.fontSize = '1rem';
+        field.style.fontWeight = '400';
+        field.style.lineHeight = '1.5';
+        field.style.backgroundColor = 'var(--bs-body-bg)';
+        field.style.border = 'var(--bs-border-width) solid var(--bs-border-color)';
+        field.style.borderRadius = 'var(--bs-border-radius)';
+        field.style.transition = 'border-color .15s ease-in-out, box-shadow .15s ease-in-out';
+      });
+    });
+    
+    // Автоматически копируем значение из address в city
+    document.addEventListener('DOMContentLoaded', function() {
+      const addressField = document.getElementById('id_address');
+      const cityField = document.getElementById('id_city');
+      
+      console.log('Address field:', addressField);
+      console.log('City field:', cityField);
+      
+      const schedInput = document.getElementById('id_scheduled_publish_at');
+      const schedWrap = document.getElementById('scheduled-publish-wrap');
+      const utcIso = schedWrap && schedWrap.dataset.utcIso;
+      if (utcIso && schedInput) {
+        var d0 = new Date(utcIso);
+        if (!isNaN(d0.getTime())) {
+          var pad = function (n) { return String(n).padStart(2, '0'); };
+          schedInput.value = d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()) + 'T' + pad(d0.getHours()) + ':' + pad(d0.getMinutes());
+        }
+      }
+      function syncScheduledVisibility() {
+        const wrap = document.getElementById('scheduled-publish-wrap');
+        if (!wrap) return;
+        const mode = document.querySelector('input[name="publish_mode"]:checked');
+        const isScheduled = mode && mode.value === 'scheduled';
+        wrap.style.display = isScheduled ? 'block' : 'none';
+        var hiddenUtc = document.getElementById('id_scheduled_publish_at_utc');
+        var tzOff = document.getElementById('id_scheduled_tz_offset_minutes');
+        if (!isScheduled && schedInput) {
+          schedInput.value = '';
+          if (hiddenUtc) hiddenUtc.value = '';
+          if (tzOff) tzOff.value = '';
+        }
+      }
+      document.querySelectorAll('input[name="publish_mode"]').forEach(function (el) {
+        el.addEventListener('change', syncScheduledVisibility);
+      });
+      syncScheduledVisibility();
+
+      const oppForm = document.querySelector('form.card');
+      if (oppForm) {
+        oppForm.addEventListener('submit', function () {
+          var tzOff = document.getElementById('id_scheduled_tz_offset_minutes');
+          if (tzOff) tzOff.value = String(new Date().getTimezoneOffset());
+          var mode = document.querySelector('input[name="publish_mode"]:checked');
+          var hiddenUtc = document.getElementById('id_scheduled_publish_at_utc');
+          if (mode && mode.value === 'immediate') {
+            if (schedInput) schedInput.value = '';
+            if (hiddenUtc) hiddenUtc.value = '';
+            return;
+          }
+          if (mode && mode.value === 'scheduled' && schedInput && schedInput.value && hiddenUtc) {
+            var d = new Date(schedInput.value);
+            if (!isNaN(d.getTime())) {
+              hiddenUtc.value = d.toISOString();
+            }
+          }
+        });
+      }
+
+      if (addressField && cityField) {
+        // Копируем при загрузке страницы
+        cityField.value = addressField.value;
+        console.log('Initial copy - Address:', addressField.value, 'City:', cityField.value);
+        
+        // Копируем при изменении address
+        addressField.addEventListener('input', function() {
+          cityField.value = addressField.value;
+          console.log('Input copy - Address:', addressField.value, 'City:', cityField.value);
+        });
+        
+        // Копируем перед отправкой формы
+        const form = addressField.closest('form');
+        if (form) {
+          form.addEventListener('submit', function() {
+            cityField.value = addressField.value;
+            console.log('Submit copy - Address:', addressField.value, 'City:', cityField.value);
+          });
+        }
+      } else {
+        console.error('Address or City field not found!');
+      }
+    });
+  </script>
+
+<style>
+.form-control {
+  width: 100% !important;
+  padding: .375rem .75rem !important;
+  font-size: 1rem !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  color: var(--bs-body-color) !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-color: var(--bs-body-bg) !important;
+  background-clip: padding-box !important;
+  border: var(--bs-border-width) solid var(--bs-border-color) !important;
+  border-radius: var(--bs-border-radius) !important;
+  transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out !important;
+}
+</style>
+{% endblock %}

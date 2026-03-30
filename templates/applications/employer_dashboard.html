@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Кабинет работодателя — Трамплин{% endblock %}
+{% block content %}
+  <div class="container pt-0 pb-4" style="max-width: 980px;">
+    <h1 class="h4 mb-3">Кабинет работодателя</h1>
+
+    <div class="row">
+      <div class="col-12 col-lg-7">
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title mb-3">Ваши вакансии</h5>
+            {% if opportunities %}
+              <div class="list-group list-group-flush">
+                {% for opp in opportunities %}
+                  <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div>
+                        <a href="/opportunities/{{ opp.id }}/">{{ opp.title }}</a>
+                        <div class="text-muted small">{{ opp.created_at|date:"d.m.Y" }}</div>
+                      </div>
+                      <div class="text-end">
+                        <div class="badge bg-primary rounded-pill">{{ opp.application_count }} откликов</div>
+                        {% if opp.new_applications %}
+                          <div class="badge bg-danger rounded-pill mt-1">{{ opp.new_applications }} новых</div>
+                        {% endif %}
+                        <a href="/applications/employer/opportunity/{{ opp.id }}/applications/" class="btn btn-outline-primary btn-sm mt-1">Отклики</a>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted">Нет вакансий</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title mb-3">Последние отклики</h5>
+            {% if recent_applications %}
+              <div class="list-group list-group-flush">
+                {% for app in recent_applications %}
+                  <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div class="d-flex align-items-center gap-2">
+                        {% if app.user.avatar %}
+                          <img src="{{ app.user.avatar.url }}" alt="{{ app.user.username }}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
+                        {% else %}
+                          <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                            <span class="text-white small">{{ app.user.username.0|upper }}</span>
+                          </div>
+                        {% endif %}
+                        <div>
+                          <a href="/users/profile/{{ app.user.id }}/">{{ app.user.username }}</a>{% include "includes/user_blocked_badge.html" with blocked_user=app.user only %}
+                          {% if app.user.full_name %}<div class="text-muted small">{{ app.user.full_name }}</div>{% endif %}
+                          <div class="text-muted small">{{ app.opportunity.title }}</div>
+                        </div>
+                      </div>
+                      <div class="badge bg-{{ app.status|yesno:'success,primary,secondary' }} rounded-pill">{{ app.get_status_display }}</div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted">Нет откликов</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

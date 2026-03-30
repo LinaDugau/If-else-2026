@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — Трамплин{% endblock %}
+{% block content %}
+  <div class="auth-page">
+    <div class="auth-container">
+      <!-- Левая колонка - Авторизация -->
+      <div class="auth-left">
+        <h2 class="auth-left-title">Авторизация</h2>
+        <p class="auth-left-desc">Уже есть аккаунт? Войдите, чтобы продолжить работу в системе.</p>
+        <a href="/users/login/" class="auth-left-btn">Войти</a>
+      </div>
+
+      <!-- Правая колонка - Регистрация -->
+      <div class="auth-right">
+        <h1 class="auth-right-title">Регистрация</h1>
+
+        <form method="post" class="auth-form">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+          <div class="alert alert-warning" role="alert">
+            {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="auth-input-group">
+            <input type="text" name="username" class="auth-input" placeholder="Логин" required>
+            <div class="text-danger small">{{ form.username.errors }}</div>
+          </div>
+
+          <div class="auth-input-group">
+            <input type="email" name="email" class="auth-input" placeholder="Email" required>
+            <div class="text-danger small">{{ form.email.errors }}</div>
+          </div>
+
+          <div class="auth-input-group">
+            <select name="role" class="auth-input" required>
+              <option value="" disabled selected>Роль</option>
+              <option value="student">Студент</option>
+              <option value="employer">Работодатель</option>
+            </select>
+            <div class="text-danger small">{{ form.role.errors }}</div>
+          </div>
+
+          <div class="auth-input-group">
+            <input type="password" name="password" class="auth-input" placeholder="Пароль" required>
+            <div class="text-danger small">{{ form.password.errors }}</div>
+          </div>
+
+          <div class="auth-input-group">
+            <input type="password" name="password_confirm" class="auth-input" placeholder="Повтор пароля" required>
+            <div class="text-danger small">{{ form.password_confirm.errors }}</div>
+          </div>
+
+          <button class="auth-submit" type="submit">Создать аккаунт</button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

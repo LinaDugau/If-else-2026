@@ -1,0 +1,24 @@
+# Trampoline - Python dependencies
+# Install: pip install -r requirements.txt
+# Python 3.10+ recommended
+
+# Core
+Django==5.0.3
+
+# Environment variables (.env)
+python-dotenv==1.0.1
+
+# MySQL (set DJANGO_DB_ENGINE=mysql; PyMySQL acts as mysqlclient on Windows)
+PyMySQL==1.1.0
+
+# List filtering (django-filter in INSTALLED_APPS)
+django-filter==24.2
+
+# Images: avatars, company logos
+Pillow==10.2.0
+
+# HTTP client: vacancy address geocoding (Nominatim) in opportunities.models
+requests>=2.31.0,<3
+
+# PostgreSQL optional (default DB in settings is SQLite; see README)
+psycopg[binary]==3.1.18

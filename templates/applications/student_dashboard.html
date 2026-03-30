@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Кабинет студента — Трамплин{% endblock %}
+
+{% block content %}
+<div class="container pt-3 pb-4">
+  <h1 class="h5 mb-4">Кабинет студента</h1>
+  
+  <div class="row g-4">
+    <!-- Left Column -->
+    <div class="col-12 col-lg-4">
+      <!-- Profile Card -->
+      <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;">
+        <div class="card-body text-center py-4">
+          <div class="mb-3">
+            {% if user.avatar %}
+              <img src="{{ user.avatar.url }}" alt="Аватар {{ user.username }}" class="rounded-circle" style="width: 100px; height: 100px; object-fit: cover;">
+            {% else %}
+              <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center mx-auto" style="width: 100px; height: 100px;">
+                <span class="text-white fs-2">{{ user.username.0|upper }}</span>
+              </div>
+            {% endif %}
+          </div>
+          <h5 class="card-title mb-1">{{ user.username }}</h5>
+          <p class="text-muted small mb-3">{{ user.get_role_display }}</p>
+          <button type="button" class="btn w-100" style="background: #60A2E2; color: white; border-radius: 8px; padding: 6px 12px; font-size: 13px;" data-bs-toggle="modal" data-bs-target="#editProfileModal">
+            Редактировать
+          </button>
+        </div>
+      </div>
+      
+      <!-- Contacts Card -->
+      <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Контакты</h6>
+          {% if contacts %}
+            <div class="d-flex flex-column gap-2">
+              {% for contact in contacts %}
+                <div class="d-flex align-items-center justify-content-between p-2">
+                  <a href="{% url 'profile' contact.id %}" class="d-flex align-items-center gap-3 text-decoration-none flex-grow-1">
+                    {% if contact.avatar %}
+                      <img src="{{ contact.avatar.url }}" alt="" class="rounded-circle" style="width: 48px; height: 48px; object-fit: cover;">
+                    {% else %}
+                      <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                        <span class="text-white" style="font-size: 16px;">{{ contact.username.0|upper }}</span>
+                      </div>
+                    {% endif %}
+                    <div>
+                      <div style="font-size: 14px; color: #6B7280;">{{ contact.full_name|default:contact.username }}</div>
+                      <div style="font-size: 13px; color: #9CA3AF;">@{{ contact.username }}</div>
+                    </div>
+                  </a>
+                  <a href="{% url 'messaging_compose_contact' contact.id %}" class="text-decoration-none" style="color: #60A2E2;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                      <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                  </a>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted small mb-0">Отсутствуют</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="col-12 col-lg-8">
+      <!-- Profile Info Card (Read Only) -->
+      <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card-body p-4">
+          <h5 class="card-title mb-4">Профиль и резюме</h5>
+          
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label text-muted small">Имя</label>
+              <p class="mb-0">{{ user.full_name|default:"Не указано" }}</p>
+            </div>
+            <div class="col-12">
+              <label class="form-label text-muted small">Город</label>
+              <p class="mb-0">{{ user.city|default:"Не указан" }}</p>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">ВУЗ</label>
+              <p class="mb-0">{{ user.university|default:"Не указан" }}</p>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">Год выпуска</label>
+              <p class="mb-0">{{ user.graduation_year|default:"Не указан" }}</p>
+            </div>
+            <div class="col-12">
+              <label class="form-label text-muted small">Телефон</label>
+              <p class="mb-0">{{ user.phone|default:"Не указан" }}</p>
+            </div>
+            <div class="col-12">
+              <label class="form-label text-muted small">О себе / резюме</label>
+              <p class="mb-0">{{ user.bio|default:"Не заполнено"|linebreaksbr }}</p>
+            </div>
+            <div class="col-12">
+              <label class="form-label text-muted small">Навыки</label>
+              <p class="mb-0">{{ user.skills|default:"Не указаны" }}</p>
+            </div>
+            {% if user.github_url %}
+            <div class="col-12">
+              <label class="form-label text-muted small">GitHub</label>
+              <p class="mb-0"><a href="{{ user.github_url }}" target="_blank">{{ user.github_url }}</a></p>
+            </div>
+            {% endif %}
+            {% if user.portfolio_url %}
+            <div class="col-12">
+              <label class="form-label text-muted small">Портфолио</label>
+              <p class="mb-0"><a href="{{ user.portfolio_url }}" target="_blank">{{ user.portfolio_url }}</a></p>
+            </div>
+            {% endif %}
+            {% if user.linkedin_url %}
+            <div class="col-12">
+              <label class="form-label text-muted small">LinkedIn</label>
+              <p class="mb-0"><a href="{{ user.linkedin_url }}" target="_blank">{{ user.linkedin_url }}</a></p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Applications History Card -->
+      <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+        <div class="card-body p-4">
+          <h5 class="card-title mb-4">История откликов</h5>
+          {% if applications %}
+            <div class="d-flex flex-column gap-3">
+              {% for app in applications %}
+                <div class="card border-0 shadow-sm" style="border-radius: 12px;">
+                  <div class="card-body d-flex align-items-center gap-3">
+                    <div class="flex-shrink-0">
+                      {% if app.opportunity.company.logo %}
+                        <img src="{{ app.opportunity.company.logo.url }}" alt="" style="width: 48px; height: 48px; object-fit: cover; border-radius: 8px;">
+                      {% endif %}
+                    </div>
+                    <div class="flex-grow-1">
+                      <div class="d-flex align-items-center gap-2 mb-1">
+                        <h6 class="mb-0"><a href="{% url 'opportunity_detail' app.opportunity.id %}" class="text-decoration-none text-dark">{{ app.opportunity.title }}</a></h6>
+                        <span class="badge" style="background: #F59E0B; border-radius: 4px; padding: 2px 8px; font-size: 10px;">Стажировка открыта</span>
+                      </div>
+                      <p class="text-muted small mb-0">{{ app.opportunity.company.name }}</p>
+                    </div>
+                    <div class="flex-shrink-0">
+                      <span class="badge" style="background: #EF4444; border-radius: 20px; padding: 6px 12px; font-size: 12px;">{{ app.get_status_display }}</span>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted">Нет откликов</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content" style="border-radius: 16px;">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title" id="editProfileModalLabel">Профиль и резюме</h5>
+      </div>
+      <div class="modal-body">
+        <form method="post" enctype="multipart/form-data" id="profileForm">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label text-muted small">Фото профиля</label>
+              <div class="d-flex align-items-center gap-3">
+                {% if user.avatar %}
+                  <img src="{{ user.avatar.url }}" alt="" class="rounded-circle" style="width: 60px; height: 60px; object-fit: cover;">
+                {% else %}
+                  <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                    <span class="text-white fs-4">{{ user.username.0|upper }}</span>
+                  </div>
+                {% endif %}
+                <div class="flex-grow-1">
+                  {{ form.avatar }}
+                </div>
+              </div>
+              <div class="text-danger small">{{ form.avatar.errors }}</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label text-muted small">Имя</label>
+              {{ form.full_name }}
+              <div class="text-danger small">{{ form.full_name.errors }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">ВУЗ</label>
+              {{ form.university }}
+              <div class="text-danger small">{{ form.university.errors }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">Год выпуска</label>
+              {{ form.graduation_year }}
+              <div class="text-danger small">{{ form.graduation_year.errors }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">Город</label>
+              {{ form.city }}
+              <div class="text-danger small">{{ form.city.errors }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">Телефон</label>
+              {{ form.phone }}
+              <div class="text-danger small">{{ form.phone.errors }}</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label text-muted small">О себе / резюме</label>
+              {{ form.bio }}
+              <div class="text-danger small">{{ form.bio.errors }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">Навыки (через запятую)</label>
+              {{ form.skills }}
+              <div class="text-danger small">{{ form.skills.errors }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">GitHub</label>
+              {{ form.github_url }}
+              <div class="text-danger small">{{ form.github_url.errors }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">Портфолио</label>
+              {{ form.portfolio_url }}
+              <div class="text-danger small">{{ form.portfolio_url.errors }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label text-muted small">LinkedIn</label>
+              {{ form.linkedin_url }}
+              <div class="text-danger small">{{ form.linkedin_url.errors }}</div>
+            </div>
+            <div class="col-12">
+              <div class="d-flex align-items-center justify-content-between bg-light rounded-3 p-3">
+                <span class="fw-medium" style="font-size: 14px;">Приватность</span>
+                <div class="d-flex gap-4">
+                  <div class="form-check mb-0">
+                    {{ form.profile_public }}
+                    <label class="form-check-label" for="{{ form.profile_public.id_for_label }}" style="font-size: 13px;">
+                      Сделать профиль публичным
+                    </label>
+                  </div>
+                  <div class="form-check mb-0">
+                    {{ form.applications_public }}
+                    <label class="form-check-label" for="{{ form.applications_public.id_for_label }}" style="font-size: 13px;">
+                      Показывать историю откликов
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn w-100" style="background: #60A2E2; color: white; border-radius: 8px; padding: 10px 24px;" onclick="document.getElementById('profileForm').submit();">Сохранить изменения</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

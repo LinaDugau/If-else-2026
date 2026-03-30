@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Отклики — Трамплин{% endblock %}
+
+{% block extra_css %}
+<style>
+.form-control, .form-select {
+  background: white !important;
+  border: none !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important;
+}
+form#searchForm.row,
+form#searchForm.row[class*="align-items"] {
+  align-items: flex-start !important;
+}
+form[id="searchForm"].row.align-items-end {
+  align-items: flex-start !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container pt-3 pb-4" style="max-width: 1100px;">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Отклики:</h1>
+    <a class="btn" href="/employer/dashboard/" style="background: #60A2E2; color: white; border: none;">Назад</a>
+  </div>
+
+  <form method="get" style="display: flex; gap: 6rem; align-items: flex-start; margin-bottom: 0.25rem;">
+    <div style="flex: 0 0 38%;">
+      <label class="form-label d-block mb-1">Поиск по откликам и вакансиям</label>
+      <input type="search" name="q" class="form-control" value="{{ search_q }}" placeholder="Логин, имя, email, название вакансии, описание, город">
+    </div>
+    <div style="flex: 0 0 22%;">
+      <label class="form-label d-block mb-1">Статус</label>
+      <select class="form-select" name="status">
+        <option value="" {% if not status %}selected{% endif %}>Все (кроме отклоненных)</option>
+        <option value="sent" {% if status == 'sent' %}selected{% endif %}>Отправлен</option>
+        <option value="viewed" {% if status == 'viewed' %}selected{% endif %}>Просмотрен</option>
+        <option value="accepted" {% if status == 'accepted' %}selected{% endif %}>Принят</option>
+        <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>Отклонен</option>
+        <option value="reserve" {% if status == 'reserve' %}selected{% endif %}>В резерве</option>
+      </select>
+    </div>
+    <div style="margin-left: auto;">
+      <label class="form-label d-block mb-1" style="visibility: hidden;">.</label>
+      <button class="btn px-4" type="submit" style="background: #60A2E2; color: white; border: none;">Найти</button>
+    </div>
+  </form>
+  <p style="font-size: 11px; color: #9CA3AF;" class="mt-1 mb-0">Поиск ищет по полям соискателя и карточки вакансии (полнотекстово по подстроке).</p>
+
+  <div class="card mt-3" style="background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: none;">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Соискатель</th>
+              <th>Возможность</th>
+              <th>Статус</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in applications %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    {% if a.user.avatar %}
+                      <img src="{{ a.user.avatar.url }}" alt="{{ a.user.username }}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
+                    {% else %}
+                      <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                        <span class="text-white small">{{ a.user.username.0|upper }}</span>
+                      </div>
+                    {% endif %}
+                    <div>
+                      <a href="/users/profile/{{ a.user.id }}/">{{ a.user.username }}</a>{% include "includes/user_blocked_badge.html" with blocked_user=a.user only %}
+                      {% if a.user.full_name %}<div class="text-muted small">{{ a.user.full_name }}</div>{% endif %}
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <a href="/opportunities/{{ a.opportunity.id }}/">{{ a.opportunity.title }}</a>
+                </td>
+                <td><span class="badge text-bg-light">{{ a.get_status_display }}</span></td>
+                <td class="text-end">
+                  <form class="d-flex gap-2 justify-content-end" method="post" action="/applications/employer/application/{{ a.id }}/update/">
+                    {% csrf_token %}
+                    <select class="form-select form-select-sm" name="status" style="max-width: 180px;">
+                      <option value="pending" {% if a.status == 'pending' %}selected{% endif %}>Ожидание</option>
+                      <option value="accepted" {% if a.status == 'accepted' %}selected{% endif %}>Принят</option>
+                      <option value="rejected" {% if a.status == 'rejected' %}selected{% endif %}>Отклонен</option>
+                      <option value="reserve" {% if a.status == 'reserve' %}selected{% endif %}>В резерве</option>
+                    </select>
+                    <button class="btn btn-outline-secondary btn-sm" type="submit">Сохранить</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-muted">Пока нет откликов</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+(function() {
+  const form = document.querySelector('form[method="get"]');
+  if (!form) return;
+  
+  // Немедленно удаляем класс align-items-end если он есть
+  form.classList.remove('align-items-end');
+  form.style.alignItems = 'flex-start';
+  
+  // Наблюдатель для отслеживания изменений
+  const observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(mutation) {
+      if (mutation.attributeName === 'class') {
+        if (form.classList.contains('align-items-end')) {
+          form.classList.remove('align-items-end');
+          form.style.alignItems = 'flex-start';
+        }
+      }
+    });
+  });
+  
+  observer.observe(form, { attributes: true, attributeFilter: ['class'] });
+  
+  // Для полей ввода
+  const inputs = document.querySelectorAll('input.form-control, select.form-select');
+  inputs.forEach(function(input) {
+    input.style.background = 'white';
+    input.style.border = 'none';
+    input.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+  });
+})();
+</script>
+{% endblock %}
+{% endblock %}

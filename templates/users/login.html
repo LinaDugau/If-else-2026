@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Вход — Трамплин{% endblock %}
+{% block content %}
+  <div class="auth-page">
+    <div class="auth-container">
+      <!-- Левая колонка - Регистрация -->
+      <div class="auth-left">
+        <h2 class="auth-left-title">Регистрация</h2>
+        <p class="auth-left-desc">Для создания аккаунта необходимо пройти процедуру регистрации</p>
+        <a href="/users/register/" class="auth-left-btn">Зарегистрироваться</a>
+      </div>
+
+      <!-- Правая колонка - Вход -->
+      <div class="auth-right">
+        <h1 class="auth-right-title">Авторизация</h1>
+
+        <form method="post" class="auth-form">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+          <div class="alert alert-warning" role="alert">
+            {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="auth-input-group">
+            <input type="text" name="username" class="auth-input" placeholder="Логин или email" required>
+          </div>
+
+          <div class="auth-input-group">
+            <input type="password" name="password" class="auth-input" placeholder="Пароль" required>
+          </div>
+
+          <div class="auth-forgot">
+            <a href="/users/password_reset/">Забыли пароль?</a>
+          </div>
+
+          <button class="auth-submit" type="submit">Войти</button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Трамплин{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css?v=5" />
+  {% block extra_head %}{% endblock %}
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding-top: 60px;
+    }
+    main, .container, .container-fluid, [role="main"] {
+      flex: 1 0 auto;
+    }
+    footer {
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg bg-white border-bottom">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-bold" href="/">Трамплин</a>
+      <div class="d-flex gap-2" style="gap: 10px !important;">
+        {% if user.is_authenticated %}
+          {% if user.role == 'employer' %}
+            <a class="btn btn-link btn-sm position-relative" href="{% url 'messaging_inbox' %}" aria-label="Сообщения">
+              <svg width="28" height="24" viewBox="0 0 20 16" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="2" width="18" height="12" rx="1" fill="none" stroke="#60A2E2" stroke-width="1px"/>
+                <path d="M1 3L10 9L19 3" fill="none" stroke="#60A2E2" stroke-width="1px"/>
+              </svg>
+              <span id="messagesUnreadDot" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="margin-left: -8px; margin-top: 4px; {% if not messages_unread_count %}display:none{% endif %}" title="Есть непрочитанные"></span>
+            </a>
+            <!-- Уведомления для работодателей -->
+            <div class="dropdown">
+              <button class="btn btn-link btn-sm position-relative" type="button" data-bs-toggle="dropdown" id="notificationDropdown" aria-label="Уведомления">
+                <svg width="24" height="24" viewBox="0 0 20.002 20.0087" xmlns="http://www.w3.org/2000/svg" fill="none">
+                  <g>
+                    <path d="M8.2688 18.0088C8.44434 18.3128 8.69682 18.5653 9.00084 18.7408C9.30487 18.9163 9.64974 19.0087 10.0008 19.0087C10.3519 19.0087 10.6967 18.9163 11.0008 18.7408C11.3048 18.5653 11.5573 18.3128 11.7328 18.0088" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                    <path d="M1.01435 14.8473C0.983047 15.0386 1.00801 15.2349 1.0862 15.4122C1.16438 15.5896 1.29243 15.7404 1.45475 15.8463C1.61707 15.9522 1.80667 16.0087 2.00049 16.0088L18.0005 16.0088C18.1943 16.0089 18.3839 15.9526 18.5464 15.8469C18.7088 15.7412 18.837 15.5906 18.9154 15.4133C18.9938 15.2361 19.019 15.0399 18.9879 14.8486C18.9569 14.6573 18.8709 14.4792 18.7405 14.3358C17.4105 12.9648 16.0005 11.5078 16.0005 7.00881C16.0005 5.74174 15.5994 4.50719 14.8546 3.4821C14.1098 2.45702 13.0597 1.69402 11.8546 1.30247C10.6495 0.910925 9.35145 0.910925 8.14639 1.30247C6.94133 1.69402 5.89116 2.45702 5.14639 3.4821C4.40162 4.50719 4.00049 5.74174 4.00049 7.00881C4.00049 11.5078 2.58949 12.9648 1.26249 14.3348C1.13185 14.478 1.04564 14.6561 1.01435 14.8473Z" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                  </g>
+                </svg>
+                <span class="badge bg-danger" id="notificationCount">0</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end notification-dropdown-custom" id="notificationDropdownMenu">
+                <li class="dropdown-header d-flex align-items-center gap-2 py-3 px-3" style="border-bottom: 1px solid #e5e7eb;">
+                  <svg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" fill="none">
+                    <g>
+                      <path d="M2.73295 5.16516C2.90273 4.58325 3.21663 4.05366 3.64555 3.62547C4.07447 3.19728 4.60451 2.88436 5.18654 2.71574C5.76857 2.54711 6.38374 2.52822 6.97501 2.66084C7.30044 2.15166 7.74877 1.73264 8.27866 1.44239C8.80855 1.15214 9.40295 1 10.0071 1C10.6112 1 11.2056 1.15214 11.7355 1.44239C12.2654 1.73264 12.7137 2.15166 13.0391 2.66084C13.6313 2.52765 14.2475 2.54644 14.8305 2.71548C15.4134 2.88452 15.9442 3.19831 16.3734 3.62766C16.8026 4.05701 17.1162 4.58797 17.2852 5.17115C17.4542 5.75434 17.473 6.37081 17.3398 6.96321C17.8488 7.28878 18.2677 7.73728 18.5578 8.26738C18.8479 8.79748 19 9.39211 19 9.99647C19 10.6008 18.8479 11.1955 18.5578 11.7256C18.2677 12.2557 17.8488 12.7042 17.3398 13.0297C17.4724 13.6212 17.4535 14.2366 17.2849 14.8189C17.1164 15.4012 16.8036 15.9314 16.3756 16.3605C15.9475 16.7896 15.4182 17.1036 14.8365 17.2735C14.2548 17.4433 13.6397 17.4635 13.0481 17.3321C12.7231 17.8432 12.2744 18.264 11.7437 18.5556C11.2129 18.8471 10.6171 19 10.0116 19C9.40603 19 8.81028 18.8471 8.27949 18.5556C7.7487 18.2641 7.30002 17.8432 6.975 17.3321C6.38374 17.4647 5.76857 17.4458 5.18654 17.2772C4.60451 17.1086 4.07447 16.7957 3.64555 16.3675C3.21663 15.9393 2.90273 15.4097 2.73295 14.8278C2.56317 14.2459 2.543 13.6305 2.67433 13.0387C2.16145 12.714 1.73899 12.2648 1.44625 11.7329C1.15351 11.201 1 10.6037 1 9.99647C1 9.38927 1.15351 8.79194 1.44625 8.26003C1.73899 7.72812 2.16144 7.27892 2.67433 6.95421L2.67433 6.95421C2.543 6.36243 2.56317 5.74706 2.73295 5.16516Z" fill="none" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                        <line x1="10.0078" y1="9.9965" x2="10.0078" y2="13.5967" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                        <line x1="10.0078" y1="6.3961" x2="10.0168" y2="6.3961" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                      </g>
+                    </svg>
+                  <span style="font-weight: 600; font-size: 16px; color: #111827;">Уведомления</span>
+                </li>
+                <li id="notificationList">
+                  <div class="text-center p-3">
+                    <small class="text-muted">Загрузка...</small>
+                  </div>
+                </li>
+                <li>
+                  <a href="/applications/notifications/" style="font-size: 14px; color: #6b7280; font-weight: 500; padding: 8px 16px; display: block; border-top: 1px solid #e5e7eb; text-decoration: none;">
+                    Открыть все
+                  </a>
+                </li>
+              </ul>
+            </div>
+          {% elif user.role == 'student' %}
+            <!-- Сообщения -->
+            <a class="btn btn-link btn-sm position-relative" href="{% url 'messaging_inbox' %}" aria-label="Сообщения">
+              <svg width="28" height="24" viewBox="0 0 20 16" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="2" width="18" height="12" rx="1" fill="none" stroke="#60A2E2" stroke-width="1px"/>
+                <path d="M1 3L10 9L19 3" fill="none" stroke="#60A2E2" stroke-width="1px"/>
+              </svg>
+              <span id="messagesUnreadDot" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="margin-left: -8px; margin-top: 4px; {% if not messages_unread_count %}display:none{% endif %}" title="Есть непрочитанные"></span>
+            </a>
+            <!-- Уведомления для студентов -->
+            <div class="dropdown">
+              <button class="btn btn-link btn-sm position-relative" type="button" data-bs-toggle="dropdown" id="notificationDropdown" aria-label="Уведомления">
+                <svg width="24" height="24" viewBox="0 0 20.002 20.0087" xmlns="http://www.w3.org/2000/svg" fill="none">
+                  <g>
+                    <path d="M8.2688 18.0088C8.44434 18.3128 8.69682 18.5653 9.00084 18.7408C9.30487 18.9163 9.64974 19.0087 10.0008 19.0087C10.3519 19.0087 10.6967 18.9163 11.0008 18.7408C11.3048 18.5653 11.5573 18.3128 11.7328 18.0088" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                    <path d="M1.01435 14.8473C0.983047 15.0386 1.00801 15.2349 1.0862 15.4122C1.16438 15.5896 1.29243 15.7404 1.45475 15.8463C1.61707 15.9522 1.80667 16.0087 2.00049 16.0088L18.0005 16.0088C18.1943 16.0089 18.3839 15.9526 18.5464 15.8469C18.7088 15.7412 18.837 15.5906 18.9154 15.4133C18.9938 15.2361 19.019 15.0399 18.9879 14.8486C18.9569 14.6573 18.8709 14.4792 18.7405 14.3358C17.4105 12.9648 16.0005 11.5078 16.0005 7.00881C16.0005 5.74174 15.5994 4.50719 14.8546 3.4821C14.1098 2.45702 13.0597 1.69402 11.8546 1.30247C10.6495 0.910925 9.35145 0.910925 8.14639 1.30247C6.94133 1.69402 5.89116 2.45702 5.14639 3.4821C4.40162 4.50719 4.00049 5.74174 4.00049 7.00881C4.00049 11.5078 2.58949 12.9648 1.26249 14.3348C1.13185 14.478 1.04564 14.6561 1.01435 14.8473Z" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                  </g>
+                </svg>
+                <span class="badge bg-danger" id="notificationCount">0</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end notification-dropdown-custom" id="notificationDropdownMenu">
+                <li class="dropdown-header d-flex align-items-center gap-2 py-3 px-3" style="border-bottom: 1px solid #e5e7eb;">
+                  <svg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" fill="none">
+                    <g>
+                      <path d="M2.73295 5.16516C2.90273 4.58325 3.21663 4.05366 3.64555 3.62547C4.07447 3.19728 4.60451 2.88436 5.18654 2.71574C5.76857 2.54711 6.38374 2.52822 6.97501 2.66084C7.30044 2.15166 7.74877 1.73264 8.27866 1.44239C8.80855 1.15214 9.40295 1 10.0071 1C10.6112 1 11.2056 1.15214 11.7355 1.44239C12.2654 1.73264 12.7137 2.15166 13.0391 2.66084C13.6313 2.52765 14.2475 2.54644 14.8305 2.71548C15.4134 2.88452 15.9442 3.19831 16.3734 3.62766C16.8026 4.05701 17.1162 4.58797 17.2852 5.17115C17.4542 5.75434 17.473 6.37081 17.3398 6.96321C17.8488 7.28878 18.2677 7.73728 18.5578 8.26738C18.8479 8.79748 19 9.39211 19 9.99647C19 10.6008 18.8479 11.1955 18.5578 11.7256C18.2677 12.2557 17.8488 12.7042 17.3398 13.0297C17.4724 13.6212 17.4535 14.2366 17.2849 14.8189C17.1164 15.4012 16.8036 15.9314 16.3756 16.3605C15.9475 16.7896 15.4182 17.1036 14.8365 17.2735C14.2548 17.4433 13.6397 17.4635 13.0481 17.3321C12.7231 17.8432 12.2744 18.264 11.7437 18.5556C11.2129 18.8471 10.6171 19 10.0116 19C9.40603 19 8.81028 18.8471 8.27949 18.5556C7.7487 18.2641 7.30002 17.8432 6.975 17.3321C6.38374 17.4647 5.76857 17.4458 5.18654 17.2772C4.60451 17.1086 4.07447 16.7957 3.64555 16.3675C3.21663 15.9393 2.90273 15.4097 2.73295 14.8278C2.56317 14.2459 2.543 13.6305 2.67433 13.0387C2.16145 12.714 1.73899 12.2648 1.44625 11.7329C1.15351 11.201 1 10.6037 1 9.99647C1 9.38927 1.15351 8.79194 1.44625 8.26003C1.73899 7.72812 2.16144 7.27892 2.67433 6.95421L2.67433 6.95421C2.543 6.36243 2.56317 5.74706 2.73295 5.16516Z" fill="none" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                        <line x1="10.0078" y1="9.9965" x2="10.0078" y2="13.5967" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                        <line x1="10.0078" y1="6.3961" x2="10.0168" y2="6.3961" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                      </g>
+                    </svg>
+                  <span style="font-weight: 600; font-size: 16px; color: #111827;">Уведомления</span>
+                </li>
+                <li id="notificationList">
+                  <div class="text-center p-3">
+                    <small class="text-muted">Загрузка...</small>
+                  </div>
+                </li>
+                <li>
+                  <a href="/applications/notifications/" style="font-size: 14px; color: #6b7280; font-weight: 500; padding: 8px 16px; display: block; border-top: 1px solid #e5e7eb; text-decoration: none;">
+                    Открыть все
+                  </a>
+                </li>
+              </ul>
+            </div>
+          {% elif user.role == 'curator' %}
+            <a class="btn btn-link btn-sm" href="/curator/users/" aria-label="Поиск пользователей">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="11" cy="11" r="7" stroke="#9CA3AF" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M16.5 16.5L21 21" stroke="#9CA3AF" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </a>
+            <div class="dropdown">
+              <button class="btn btn-link btn-sm position-relative" type="button" data-bs-toggle="dropdown" id="notificationDropdown" aria-label="Уведомления">
+                <svg width="24" height="24" viewBox="0 0 20.002 20.0087" xmlns="http://www.w3.org/2000/svg" fill="none">
+                  <g>
+                    <path d="M8.2688 18.0088C8.44434 18.3128 8.69682 18.5653 9.00084 18.7408C9.30487 18.9163 9.64974 19.0087 10.0008 19.0087C10.3519 19.0087 10.6967 18.9163 11.0008 18.7408C11.3048 18.5653 11.5573 18.3128 11.7328 18.0088" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                    <path d="M1.01435 14.8473C0.983047 15.0386 1.00801 15.2349 1.0862 15.4122C1.16438 15.5896 1.29243 15.7404 1.45475 15.8463C1.61707 15.9522 1.80667 16.0087 2.00049 16.0088L18.0005 16.0088C18.1943 16.0089 18.3839 15.9526 18.5464 15.8469C18.7088 15.7412 18.837 15.5906 18.9154 15.4133C18.9938 15.2361 19.019 15.0399 18.9879 14.8486C18.9569 14.6573 18.8709 14.4792 18.7405 14.3358C17.4105 12.9648 16.0005 11.5078 16.0005 7.00881C16.0005 5.74174 15.5994 4.50719 14.8546 3.4821C14.1098 2.45702 13.0597 1.69402 11.8546 1.30247C10.6495 0.910925 9.35145 0.910925 8.14639 1.30247C6.94133 1.69402 5.89116 2.45702 5.14639 3.4821C4.40162 4.50719 4.00049 5.74174 4.00049 7.00881C4.00049 11.5078 2.58949 12.9648 1.26249 14.3348C1.13185 14.478 1.04564 14.6561 1.01435 14.8473Z" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                  </g>
+                </svg>
+                <span class="badge bg-danger" id="notificationCount">0</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end notification-dropdown-custom" id="notificationDropdownMenu">
+                <li class="dropdown-header d-flex align-items-center gap-2 py-3 px-3" style="border-bottom: 1px solid #e5e7eb;">
+                  <svg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" fill="none">
+                    <g>
+                      <path d="M2.73295 5.16516C2.90273 4.58325 3.21663 4.05366 3.64555 3.62547C4.07447 3.19728 4.60451 2.88436 5.18654 2.71574C5.76857 2.54711 6.38374 2.52822 6.97501 2.66084C7.30044 2.15166 7.74877 1.73264 8.27866 1.44239C8.80855 1.15214 9.40295 1 10.0071 1C10.6112 1 11.2056 1.15214 11.7355 1.44239C12.2654 1.73264 12.7137 2.15166 13.0391 2.66084C13.6313 2.52765 14.2475 2.54644 14.8305 2.71548C15.4134 2.88452 15.9442 3.19831 16.3734 3.62766C16.8026 4.05701 17.1162 4.58797 17.2852 5.17115C17.4542 5.75434 17.473 6.37081 17.3398 6.96321C17.8488 7.28878 18.2677 7.73728 18.5578 8.26738C18.8479 8.79748 19 9.39211 19 9.99647C19 10.6008 18.8479 11.1955 18.5578 11.7256C18.2677 12.2557 17.8488 12.7042 17.3398 13.0297C17.4724 13.6212 17.4535 14.2366 17.2849 14.8189C17.1164 15.4012 16.8036 15.9314 16.3756 16.3605C15.9475 16.7896 15.4182 17.1036 14.8365 17.2735C14.2548 17.4433 13.6397 17.4635 13.0481 17.3321C12.7231 17.8432 12.2744 18.264 11.7437 18.5556C11.2129 18.8471 10.6171 19 10.0116 19C9.40603 19 8.81028 18.8471 8.27949 18.5556C7.7487 18.2641 7.30002 17.8432 6.975 17.3321C6.38374 17.4647 5.76857 17.4458 5.18654 17.2772C4.60451 17.1086 4.07447 16.7957 3.64555 16.3675C3.21663 15.9393 2.90273 15.4097 2.73295 14.8278C2.56317 14.2459 2.543 13.6305 2.67433 13.0387C2.16145 12.714 1.73899 12.2648 1.44625 11.7329C1.15351 11.201 1 10.6037 1 9.99647C1 9.38927 1.15351 8.79194 1.44625 8.26003C1.73899 7.72812 2.16144 7.27892 2.67433 6.95421L2.67433 6.95421C2.543 6.36243 2.56317 5.74706 2.73295 5.16516Z" fill="none" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                        <line x1="10.0078" y1="9.9965" x2="10.0078" y2="13.5967" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                        <line x1="10.0078" y1="6.3961" x2="10.0168" y2="6.3961" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                      </g>
+                    </svg>
+                  <span style="font-weight: 600; font-size: 16px; color: #111827;">Уведомления</span>
+                </li>
+                <li id="notificationList">
+                  <div class="text-center p-3">
+                    <small class="text-muted">Загрузка...</small>
+                  </div>
+                </li>
+                <li>
+                  <a href="/applications/notifications/" style="font-size: 14px; color: #6b7280; font-weight: 500; padding: 8px 16px; display: block; border-top: 1px solid #e5e7eb; text-decoration: none;">
+                    Открыть все
+                  </a>
+                </li>
+              </ul>
+            </div>
+          {% endif %}
+          {% if user.role == 'student' %}
+          <a class="btn btn-link btn-sm position-relative" href="{% url 'favorites' %}" id="navGuestFavorites" aria-label="Избранное">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="#FFC107"/>
+            </svg>
+            <span id="navGuestFavBadge" class="position-absolute top-100 start-100 translate-middle badge rounded-pill bg-warning text-dark border border-light" style="display: none; font-size: 0.65rem;">0</span>
+          </a>
+          {% endif %}
+          <div class="dropdown">
+            <button
+              class="btn btn-link btn-sm"
+              type="button"
+              data-bs-toggle="dropdown"
+              data-bs-auto-close="outside"
+              id="userMenuBtn"
+              aria-expanded="false"
+              aria-label="Аккаунт"
+            >
+              {% if user.role == 'employer' and user.company and user.company.logo %}
+                <img src="{{ user.company.logo.url }}" alt="{{ user.company.name }}" width="32" height="32" class="rounded" style="object-fit: cover;">
+              {% elif user.avatar %}
+                <img src="{{ user.avatar.url }}" alt="{{ user.username }}" width="32" height="32" class="rounded-circle" style="object-fit: cover;">
+              {% else %}
+                <svg width="32" height="32" viewBox="0 0 26 25" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M17.875 6.15723C17.875 8.74606 15.6924 10.8447 13 10.8447C10.3076 10.8447 8.125 8.74606 8.125 6.15723C8.125 3.56839 10.3076 1.46973 13 1.46973C15.6924 1.46973 17.875 3.56839 17.875 6.15723ZM3.25 19.4383C3.25 24.9071 22.75 24.9071 22.75 19.4383C22.75 9.86802 3.25 9.77037 3.25 19.4383Z" fill="#60A2E2"/>
+                </svg>
+              {% endif %}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenuBtn">
+              {% if user.role == 'employer' %}
+                <li><a class="dropdown-item" href="/employer/dashboard/">Кабинет</a></li>
+                <li><a class="dropdown-item" href="/applications/employer/applications/">Отклики</a></li>
+                <li><a class="dropdown-item" href="/employer/dashboard/#opportunities">Возможности</a></li>
+              {% elif user.role == 'student' %}
+                <li><a class="dropdown-item" href="/applications/student/">Кабинет</a></li>
+                <li><a class="dropdown-item" href="/networking/">Контакты</a></li>
+                <li><a class="dropdown-item" href="{% url 'favorites' %}">Избранное</a></li>
+                <li><a class="dropdown-item" href="{% url 'messaging_inbox' %}">Сообщения</a></li>
+                <li><a class="dropdown-item" href="/recommendations/">Рекомендации</a></li>
+                <li><a class="dropdown-item" href="/applications/notifications/">Уведомления</a></li>
+              {% elif user.role == 'curator' %}
+                <li><a class="dropdown-item" href="/curator/">Кабинет</a></li>
+                <li><a class="dropdown-item" href="/curator/users/">Пользователи</a></li>
+                {% if user.is_lead_curator or user.is_superuser %}
+                <li><a class="dropdown-item" href="/admin/">Django Admin</a></li>
+                {% endif %}
+              {% else %}
+                <li><a class="dropdown-item" href="/users/profile/">Профиль</a></li>
+              {% endif %}
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="/users/logout/" class="d-inline">
+                  {% csrf_token %}
+                  <button class="dropdown-item" type="submit">Выйти</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        {% else %}
+          <a class="btn btn-link btn-sm position-relative" href="{% url 'favorites' %}" id="navGuestFavorites" aria-label="Избранное">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="#FFC107"/>
+            </svg>
+            <span id="navGuestFavBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark border border-light" style="display: none; font-size: 0.65rem;">0</span>
+          </a>
+          <div class="dropdown">
+            <button
+              class="btn btn-link btn-sm"
+              type="button"
+              data-bs-toggle="dropdown"
+              data-bs-auto-close="outside"
+              id="guestUserMenuBtn"
+              aria-expanded="false"
+              aria-label="Аккаунт"
+            >
+              <svg width="32" height="32" viewBox="0 0 26 25" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17.875 6.15723C17.875 8.74606 15.6924 10.8447 13 10.8447C10.3076 10.8447 8.125 8.74606 8.125 6.15723C8.125 3.56839 10.3076 1.46973 13 1.46973C15.6924 1.46973 17.875 3.56839 17.875 6.15723ZM3.25 19.4383C3.25 24.9071 22.75 24.9071 22.75 19.4383C22.75 9.86802 3.25 9.77037 3.25 19.4383Z" fill="#60A2E2"/>
+              </svg>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="guestUserMenuBtn">
+              <li><a class="dropdown-item" href="/users/login/">Войти</a></li>
+              <li><a class="dropdown-item" href="/users/register/">Зарегистрироваться</a></li>
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  {% block content %}{% endblock %}
+
+  {% if messages %}
+  <div id="django-flash-source" class="visually-hidden" aria-hidden="true">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} mb-0" role="alert">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1055; max-width: 100%; width: 22rem;">
+    <div id="flashToast" class="toast shadow" role="alert" aria-live="polite" aria-atomic="true" data-bs-autohide="true">
+      <div class="toast-header border-bottom py-2" id="flashToastHeader">
+        <strong class="me-auto" id="flashToastTitle">Уведомления</strong>
+        <button type="button" class="btn-close" id="flashToastCloseBtn" data-bs-dismiss="toast" aria-label="Закрыть"></button>
+      </div>
+      <div class="toast-body p-0" id="flashToastBody"></div>
+    </div>
+  </div>
+  <style>
+    #flashToastBody .django-flash-row {
+      white-space: pre-line;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      padding: 0.65rem 0.9rem;
+      line-height: 1.45;
+    }
+    #flashToastBody .django-flash-row.django-flash-success { background: rgba(25, 135, 84, 0.1); }
+    #flashToastBody .django-flash-row.django-flash-danger { background: rgba(220, 53, 69, 0.1); }
+    #flashToastBody .django-flash-row.django-flash-warning { background: rgba(255, 193, 7, 0.18); }
+    #flashToastBody .django-flash-row.django-flash-info { background: rgba(13, 202, 240, 0.12); }
+    #flashToastBody .django-flash-row.django-flash-default { background: rgba(108, 117, 125, 0.08); }
+  </style>
+
+  <script>
+    // Функция для уведомлений
+    let notificationCount = 0;
+    let notificationInterval;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const source = document.getElementById('django-flash-source');
+      if (!source) return;
+      const alerts = source.querySelectorAll('.alert');
+      if (!alerts.length) return;
+
+      const bodyEl = document.getElementById('flashToastBody');
+      const headerEl = document.getElementById('flashToastHeader');
+      const titleEl = document.getElementById('flashToastTitle');
+      const toastEl = document.getElementById('flashToast');
+      if (!bodyEl || !toastEl) return;
+
+      bodyEl.innerHTML = '';
+
+      function rowClassForAlert(alert) {
+        const c = alert.className;
+        if (c.includes('alert-success') || c.includes('success')) return 'django-flash-success';
+        if (c.includes('alert-danger') || c.includes('danger') || c.includes('error')) return 'django-flash-danger';
+        if (c.includes('alert-warning') || c.includes('warning')) return 'django-flash-warning';
+        if (c.includes('alert-info') || c.includes('info')) return 'django-flash-info';
+        return 'django-flash-default';
+      }
+
+      alerts.forEach(function(alert, i) {
+        const clone = alert.cloneNode(true);
+        const text = clone.textContent.replace(/\u00a0/g, ' ').trim();
+        const row = document.createElement('div');
+        row.className = 'django-flash-row ' + rowClassForAlert(alert);
+        if (i < alerts.length - 1) row.classList.add('border-bottom');
+        row.textContent = text;
+        bodyEl.appendChild(row);
+      });
+
+      if (headerEl && titleEl) {
+        headerEl.className = 'toast-header border-bottom py-2';
+        if (alerts.length === 1) {
+          const rc = rowClassForAlert(alerts[0]);
+          if (rc === 'django-flash-success') {
+            headerEl.classList.add('bg-success', 'text-white');
+            titleEl.textContent = 'Готово';
+          } else if (rc === 'django-flash-danger') {
+            headerEl.classList.add('bg-danger', 'text-white');
+            titleEl.textContent = 'Ошибка';
+          } else if (rc === 'django-flash-warning') {
+            headerEl.classList.add('bg-warning', 'text-dark');
+            titleEl.textContent = 'Внимание';
+          } else if (rc === 'django-flash-info') {
+            headerEl.classList.add('bg-info', 'text-dark');
+            titleEl.textContent = 'Информация';
+          } else {
+            headerEl.classList.add('bg-secondary', 'text-white');
+            titleEl.textContent = 'Уведомление';
+          }
+        } else {
+          headerEl.classList.add('bg-secondary', 'text-white');
+          titleEl.textContent = 'Уведомления (' + alerts.length + ')';
+        }
+        const closeBtn = document.getElementById('flashToastCloseBtn');
+        if (closeBtn) {
+          closeBtn.classList.remove('btn-close-white');
+          if (headerEl.classList.contains('bg-success') || headerEl.classList.contains('bg-danger') || headerEl.classList.contains('bg-secondary')) {
+            closeBtn.classList.add('btn-close-white');
+          }
+        }
+      }
+
+      source.remove();
+
+      const delay = Math.min(12000, 4000 + alerts.length * 1500);
+      const toast = new bootstrap.Toast(toastEl, { delay: delay, autohide: true });
+      toast.show();
+    });
+
+    function updateNotificationCount() {
+      fetch('/applications/notifications/count/')
+        .then(response => response.json())
+        .then(data => {
+          notificationCount = data.count;
+          const badge = document.getElementById('notificationCount');
+          if (badge) {
+            badge.textContent = notificationCount;
+            badge.style.display = notificationCount > 0 ? 'inline' : 'none';
+          }
+        });
+    }
+
+    function loadRecentNotifications() {
+      fetch('/applications/notifications/recent/')
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Network response was not ok');
+          }
+          return response.json();
+        })
+        .then(data => {
+          const notifications = data.recent_notifications || [];
+          const notificationList = document.getElementById('notificationList');
+          
+          if (notificationList && notifications.length > 0) {
+            notificationList.innerHTML = '';
+            
+            notifications.slice(0, 3).forEach(notification => {
+              const item = document.createElement('li');
+              
+              // Определяем ссылку в зависимости от типа уведомления
+              let linkUrl = '';
+              if (notification.notification_type === 'friend_request' || notification.notification_type === 'friend_accepted') {
+                linkUrl = '/networking/?tab=requests';
+              } else if (notification.notification_type === 'new_application' && notification.opportunity_id) {
+                linkUrl = `/applications/employer/opportunity/${notification.opportunity_id}/applications/`;
+              } else if (notification.opportunity_id && notification.notification_type !== 'verification_request' && notification.notification_type !== 'reverification_request') {
+                linkUrl = `/opportunities/${notification.opportunity_id}/`;
+              }
+              
+              if (linkUrl) {
+                // Если есть ссылка, делаем весь элемент кликабельным
+                item.innerHTML = `
+                  <a href="${linkUrl}" class="dropdown-item text-decoration-none" data-notification-id="${notification.id}">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div class="flex-grow-1">
+                        <div class="small fw-semibold">${notification.opportunity_title || notification.company_name || 'Уведомление'}</div>
+                        <div class="small text-muted">${notification.message}</div>
+                      </div>
+                      ${!notification.is_read ? `<button class="btn btn-sm btn-outline-secondary" onclick="event.preventDefault(); event.stopPropagation(); markAsRead(${notification.id}, this)">✓</button>` : ''}
+                    </div>
+                  </a>
+                `;
+              } else {
+                // Если нет ссылки, обычный элемент
+                item.className = 'dropdown-item';
+                item.setAttribute('data-notification-id', notification.id);
+                item.innerHTML = `
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                      <div class="small fw-semibold">${notification.opportunity_title || notification.company_name || 'Уведомление'}</div>
+                      <div class="small text-muted">${notification.message}</div>
+                    </div>
+                    ${!notification.is_read ? `<button class="btn btn-sm btn-outline-secondary" onclick="markAsRead(${notification.id}, this)">✓</button>` : ''}
+                  </div>
+                `;
+              }
+              
+              notificationList.appendChild(item);
+            });
+          } else {
+            notificationList.innerHTML = '<div class="text-center p-3"><small class="text-muted">Нет новых уведомлений</small></div>';
+          }
+        })
+        .catch(error => {
+          console.error('Error loading notifications:', error);
+          const notificationList = document.getElementById('notificationList');
+          if (notificationList) {
+            notificationList.innerHTML = '<div class="text-center p-3"><small class="text-muted">Ошибка загрузки уведомлений</small></div>';
+          }
+        });
+    }
+
+    function markAsRead(notificationId, buttonElement) {
+      fetch(`/applications/notifications/mark-read/${notificationId}/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Скрываем только кнопку конкретного уведомления
+          if (buttonElement) {
+            buttonElement.style.display = 'none';
+          }
+          // Обновляем только счетчик
+          updateNotificationCount();
+        }
+      });
+    }
+
+    function markAllRead() {
+      fetch('/applications/notifications/', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          updateNotificationCount();
+          loadRecentNotifications();
+        }
+      });
+    }
+
+    function updateMessagesUnreadDot() {
+      fetch('/messages/api/unread/')
+        .then(response => response.json())
+        .then(data => {
+          const dot = document.getElementById('messagesUnreadDot');
+          if (!dot) return;
+          dot.style.display = (data.count && data.count > 0) ? 'inline-block' : 'none';
+        })
+        .catch(() => {});
+    }
+
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    // Инициализация для всех пользователей
+    document.addEventListener('DOMContentLoaded', function() {
+      const userRole = '{{ user.role|default:"guest" }}';
+      const useNotifications = userRole === 'student' || userRole === 'employer' || userRole === 'curator';
+      if (useNotifications) {
+        updateNotificationCount();
+        loadRecentNotifications();
+        // Обновляем каждые 30 секунд
+        notificationInterval = setInterval(() => {
+          updateNotificationCount();
+          loadRecentNotifications();
+        }, 30000);
+      }
+      if (userRole === 'student' || userRole === 'employer') {
+        updateMessagesUnreadDot();
+        setInterval(updateMessagesUnreadDot, 30000);
+      }
+    });
+  </script>
+  {% if not user.is_authenticated %}
+  <script>
+    (function () {
+      const KEY = 'trampoline_favorite_opportunity_ids';
+      function updateGuestFavBadge() {
+        const badge = document.getElementById('navGuestFavBadge');
+        if (!badge) return;
+        try {
+          const raw = localStorage.getItem(KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          const n = Array.isArray(arr) ? arr.length : 0;
+          if (n > 0) {
+            badge.textContent = n > 99 ? '99+' : String(n);
+            badge.style.display = 'inline-block';
+          } else {
+            badge.style.display = 'none';
+          }
+        } catch (e) {
+          badge.style.display = 'none';
+        }
+      }
+      document.addEventListener('DOMContentLoaded', updateGuestFavBadge);
+      window.addEventListener('storage', function (e) {
+        if (e.key === KEY) updateGuestFavBadge();
+      });
+      window.trampolineRefreshGuestFavBadge = updateGuestFavBadge;
+    })();
+  </script>
+  {% endif %}
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">Трамплин</div>
+        <div class="footer-links">
+          {% if user.is_authenticated %}
+            {% if user.role == 'employer' %}
+              <a href="/employer/dashboard/">Кабинет</a>
+              <a href="/applications/employer/applications/">Отклики</a>
+              <a href="/employer/dashboard/#opportunities">Возможности</a>
+              <a href="{% url 'messaging_inbox' %}">Сообщения</a>
+              <a href="/applications/notifications/">Уведомления</a>
+            {% elif user.role == 'curator' %}
+              <a href="/curator/">Кабинет</a>
+              <a href="/curator/users/">Пользователи</a>
+              {% if user.is_lead_curator or user.is_superuser %}
+              <a href="/admin/">Django Admin</a>
+              {% endif %}
+              <a href="/applications/notifications/">Уведомления</a>
+            {% else %}
+              <a href="/applications/student/">Кабинет</a>
+              <a href="/networking/">Контакты</a>
+              <a href="{% url 'favorites' %}">Избранное</a>
+              <a href="{% url 'messaging_inbox' %}">Сообщения</a>
+              <a href="/recommendations/">Рекомендации</a>
+              <a href="/applications/notifications/">Уведомления</a>
+            {% endif %}
+          {% else %}
+            <a href="{% url 'favorites' %}">Избранное</a>
+            <a href="/users/login/">Войти</a>
+            <a href="/users/register/">Зарегистрироваться</a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Трамплин</span>
+        <a href="/privacy/">Политика конфиденциальности</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,1006 @@
+{% extends "base.html" %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container-fluid pt-0 pb-3" data-user-id="{% if user.is_authenticated %}{{ user.id }}{% else %}0{% endif %}" data-user-role="{% if user.is_authenticated %}{{ user.role }}{% else %}guest{% endif %}" data-favorites="{% if user.is_authenticated and user.role == 'student' %}{{ favorite_opportunities|safe }}{% else %}[]{% endif %}">
+    {% if user.is_authenticated and user.role == 'student' %}
+      {% if unread_notifications %}
+        <div class="notifications-stack">
+          {% for notification in unread_notifications|slice:":3" %}
+          <div class="alert alert-primary alert-dismissible fade show app-side-notification-item border-0" style="background: #EBF4FF; color: #2563EB;" role="alert">
+            <div class="d-flex justify-content-between align-items-start">
+              <div class="d-flex gap-2">
+                <span>🔔</span>
+                <div>
+                  <div class="small">
+                    {% if notification.notification_type == 'friend_request' or notification.notification_type == 'friend_accepted' %}
+                      <a href="{% url 'student_contacts' %}?tab=requests" class="text-decoration-none" style="color: #2563EB;">{{ notification.message }}</a>
+                    {% elif notification.opportunity_id %}
+                      <a href="/opportunities/{{ notification.opportunity_id }}/" class="text-decoration-none" style="color: #2563EB;">{{ notification.message }}</a>
+                    {% else %}
+                      {{ notification.message }}
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="filter: none; opacity: 0.5;"></button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endif %}
+    
+    {% if user.is_authenticated and user.role == 'employer' %}
+      {% if unread_notifications %}
+        <div class="notifications-stack">
+          {% for notification in unread_notifications|slice:":3" %}
+          <div class="alert alert-info alert-dismissible fade show app-side-notification-item" role="alert">
+            <div class="d-flex justify-content-between align-items-start">
+              <div class="d-flex gap-2">
+                <span>📬</span>
+                <div class="small">
+                  {% if notification.notification_type == 'new_application' and notification.opportunity_id %}
+                    <a href="{% url 'opportunity_applications' notification.opportunity_id %}" class="text-decoration-none">{{ notification.message }}</a>
+                  {% elif notification.opportunity_id %}
+                    <a href="/opportunities/{{ notification.opportunity_id }}/" class="text-decoration-none">{{ notification.message }}</a>
+                  {% else %}
+                    {{ notification.message }}
+                  {% endif %}
+                </div>
+              </div>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endif %}
+    
+    {% if user.is_authenticated and user.role == 'curator' %}
+      {% if unread_notifications %}
+        <div class="notifications-stack">
+          {% for notification in unread_notifications|slice:":3" %}
+          <div class="alert alert-success alert-dismissible fade show app-side-notification-item" role="alert">
+            <div class="d-flex justify-content-between align-items-start">
+              <div class="d-flex gap-2">
+                <span>📬</span>
+                <div class="small">{{ notification.message }}</div>
+              </div>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endif %}
+    <div class="home-hero-wrap">
+      <div class="home-hero-top">
+        <div class="home-hero-title">Найди занятие по душе вместе с «Трамплином»</div>
+      </div>
+      <div class="mb-3">
+        <div id="map" class="map"></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-12 col-lg-4">
+          <div class="home-filters-card">
+            <form id="homeFiltersForm" class="home-filters-form" method="get">
+              <input type="hidden" name="type" id="homeTypeParam" value="{{ type_value }}">
+              <input type="hidden" name="format" id="homeFormatParam" value="{{ format_value }}">
+
+              <div class="home-filters-section">
+                <div class="home-filters-label">Город</div>
+                <input
+                  type="text"
+                  name="city"
+                  class="form-control home-filters-input"
+                  placeholder="Все города"
+                  value="{{ city_value }}"
+                  list="homeCitiesList"
+                >
+                <datalist id="homeCitiesList">
+                  {% for o in opportunities %}
+                    <option value="{{ o.city }}"></option>
+                  {% endfor %}
+                </datalist>
+              </div>
+
+              <div class="home-filters-section">
+                <div class="home-filters-label">Тип занятости</div>
+                <div class="home-filters-checks">
+                  <div class="form-check">
+                    <input class="form-check-input home-filters-single"
+                           type="checkbox"
+                           data-group="type"
+                           value="internship"
+                           id="type_internship"
+                           {% if type_value == 'internship' %}checked{% endif %}>
+                    <label class="form-check-label" for="type_internship">Стажировка</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input home-filters-single"
+                           type="checkbox"
+                           data-group="type"
+                           value="job"
+                           id="type_job"
+                           {% if type_value == 'job' %}checked{% endif %}>
+                    <label class="form-check-label" for="type_job">Вакансия</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input home-filters-single"
+                           type="checkbox"
+                           data-group="type"
+                           value="mentor"
+                           id="type_mentor"
+                           {% if type_value == 'mentor' %}checked{% endif %}>
+                    <label class="form-check-label" for="type_mentor">Менторство</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input home-filters-single"
+                           type="checkbox"
+                           data-group="type"
+                           value="event"
+                           id="type_event"
+                           {% if type_value == 'event' %}checked{% endif %}>
+                    <label class="form-check-label" for="type_event">Мероприятие</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="home-filters-section">
+                <div class="home-filters-label">Формат работы</div>
+                <div class="home-filters-checks">
+                  <div class="form-check">
+                    <input class="form-check-input home-filters-single"
+                           type="checkbox"
+                           data-group="format"
+                           value="office"
+                           id="format_office"
+                           {% if format_value == 'office' %}checked{% endif %}>
+                    <label class="form-check-label" for="format_office">Офис</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input home-filters-single"
+                           type="checkbox"
+                           data-group="format"
+                           value="remote"
+                           id="format_remote"
+                           {% if format_value == 'remote' %}checked{% endif %}>
+                    <label class="form-check-label" for="format_remote">Удаленно</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input home-filters-single"
+                           type="checkbox"
+                           data-group="format"
+                           value="hybrid"
+                           id="format_hybrid"
+                           {% if format_value == 'hybrid' %}checked{% endif %}>
+                    <label class="form-check-label" for="format_hybrid">Гибрид</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="home-filters-section">
+                <div class="home-filters-label">Тег</div>
+                <select name="tag" class="form-select home-filters-input">
+                  <option value="" {% if not tag_value %}selected{% endif %}>Все</option>
+                  {% for t in tags %}
+                    <option value="{{ t.name }}" {% if tag_value == t.name %}selected{% endif %}>{{ t.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="home-filters-section">
+                <div class="home-filters-label">Зарплата (₽)</div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <input
+                      type="number"
+                      name="pay_min"
+                      class="form-control home-filters-input"
+                      min="0"
+                      step="1000"
+                      placeholder="От"
+                      value="{{ pay_min }}"
+                    >
+                  </div>
+                  <div class="col-6">
+                    <input
+                      type="number"
+                      name="pay_max"
+                      class="form-control home-filters-input"
+                      min="0"
+                      step="1000"
+                      placeholder="До"
+                      value="{{ pay_max }}"
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <button class="btn btn-primary home-filters-submit w-100 mt-3" type="submit">
+                Показать результаты
+              </button>
+            </form>
+
+            <script>
+              (function() {
+                const form = document.getElementById('homeFiltersForm');
+                if (!form) return;
+
+                const typeParam = document.getElementById('homeTypeParam');
+                const formatParam = document.getElementById('homeFormatParam');
+                const checks = Array.from(form.querySelectorAll('input.home-filters-single'));
+
+                checks.forEach(cb => {
+                  cb.addEventListener('change', function() {
+                    const group = this.dataset.group;
+                    const value = this.value;
+                    const checked = this.checked;
+
+                    const groupChecks = checks.filter(c => c.dataset.group === group);
+                    groupChecks.forEach(c => {
+                      c.checked = c === this ? checked : false;
+                    });
+
+                    if (group === 'type' && typeParam) typeParam.value = checked ? value : '';
+                    if (group === 'format' && formatParam) formatParam.value = checked ? value : '';
+                  });
+                });
+              })();
+            </script>
+          </div>
+        </div>
+        <div class="col-12 col-lg-8">
+          <div class="home-opportunities-grid">
+            {% for o in opportunities %}
+                <div class="home-opportunity-card{% if o.id in recommended_ids %} recommended-opportunity{% endif %}">
+                  <div class="home-opportunity-top">
+                    <div class="d-flex gap-2 align-items-center">
+                      <span class="home-opportunity-type-pill" data-type="{{ o.get_type_display }}">{{ o.get_type_display }}</span>
+                      {% if o.id in recommended_ids %}
+                      <span class="home-opportunity-recommended-badge">Рекомендуем вам</span>
+                      {% endif %}
+                    </div>
+                    <div class="home-opportunity-actions">
+                      {% if not user.is_authenticated or user.role == 'student' %}
+                        <button
+                          type="button"
+                          class="btn btn-outline-warning home-fav-circle fav-btn"
+                          data-opp-id="{{ o.id }}"
+                          onclick="toggleFavorite({{ o.id }})"
+                          title="Добавить в избранное"
+                          aria-label="Избранное"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21L12 17.77L5.82 21L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="currentColor"/>
+                          </svg>
+                        </button>
+                      {% endif %}
+                      {% if user.is_authenticated and user.role == 'student' %}
+                        <button
+                          type="button"
+                          class="btn btn-link home-share-circle share-open"
+                          data-bs-toggle="modal"
+                          data-bs-target="#shareModal"
+                          data-opp-id="{{ o.id }}"
+                          data-opp-title="{{ o.title|escape }}"
+                          aria-label="Поделиться"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 15.2754 12.2527" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <g>
+                            <path d="M14 6L14 4C14 3.29785 13.8383 2.60808 13.5311 2C13.2239 1.39192 12.7821 0.886972 12.25 0.535898C11.7179 0.184825 11.1144 0 10.5 0L0 0" fill-rule="nonzero" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" transform="matrix(-1,0,0,1,14.625,5.62769)" />
+                            <path d="M4.375 10L0 5L4.375 0" fill-rule="nonzero" stroke="#60A2E2" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" transform="matrix(-1,0,0,1,14.625,0.627686)" />
+                          </g>
+                        </svg>
+                        </button>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <div class="home-opportunity-content">
+                    <div class="home-opportunity-main">
+                      {% if o.company.logo and o.company.logo.name %}
+                        <img src="{{ o.company.logo.url }}" alt="{{ o.company.name }}" class="home-opportunity-logo">
+                      {% else %}
+                        <!-- DEBUG: No logo for {{ o.company.name }} -->
+                      {% endif %}
+
+                      <div class="flex-grow-1">
+                        <div class="home-opportunity-title-row">
+                          <a class="home-opportunity-title" href="/opportunities/{{ o.id }}/">{{ o.title }}</a>
+                        </div>
+                        <div class="home-opportunity-meta">{{ o.company }} · {{ o.city }} {% if o.company.average_rating %}<span class="home-company-rating">(<svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21L12 17.77L5.82 21L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="#FFC107"/></svg> {{ o.company.average_rating }} из 5)</span>{% endif %}</div>
+
+                        <div class="home-opportunity-salary">
+                          {% if o.salary_min or o.salary_max %}
+                            {% if o.salary_min and o.salary_max %}
+                              {{ o.salary_min }} – {{ o.salary_max }} ₽/мес
+                            {% elif o.salary_min %}
+                              от {{ o.salary_min }} ₽/мес
+                            {% else %}
+                              до {{ o.salary_max }} ₽/мес
+                            {% endif %}
+                          {% else %}
+                            Зарплата не указана
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="home-opportunity-divider"></div>
+
+                    <div class="home-opportunity-desc">
+                      {{ o.description|truncatechars:180 }}
+                    </div>
+
+                    <div class="home-opportunity-divider"></div>
+
+                    <div class="home-opportunity-tags">
+                      {% for t in o.tags.all %}
+                        <span class="home-chip">{{ t.name }}</span>
+                      {% endfor %}
+                    </div>
+                  </div>
+                </div>
+              {% empty %}
+                <div class="text-muted">Ничего не найдено</div>
+              {% endfor %}
+            </div>
+            
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Навигация по страницам" class="mt-4">
+              <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                  <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if type_value %}&type={{ type_value }}{% endif %}{% if format_value %}&format={{ format_value }}{% endif %}{% if tag_value %}&tag={{ tag_value }}{% endif %}{% if city_value %}&city={{ city_value }}{% endif %}{% if pay_min %}&pay_min={{ pay_min }}{% endif %}{% if pay_max %}&pay_max={{ pay_max }}{% endif %}" aria-label="Предыдущая">
+                      <span aria-hidden="true">&laquo;</span>
+                    </a>
+                  </li>
+                {% else %}
+                  <li class="page-item disabled">
+                    <span class="page-link">&laquo;</span>
+                  </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                  {% if page_obj.number == num %}
+                    <li class="page-item active" aria-current="page">
+                      <span class="page-link">{{ num }}</span>
+                    </li>
+                  {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                      <a class="page-link" href="?page={{ num }}{% if type_value %}&type={{ type_value }}{% endif %}{% if format_value %}&format={{ format_value }}{% endif %}{% if tag_value %}&tag={{ tag_value }}{% endif %}{% if city_value %}&city={{ city_value }}{% endif %}{% if pay_min %}&pay_min={{ pay_min }}{% endif %}{% if pay_max %}&pay_max={{ pay_max }}{% endif %}">{{ num }}</a>
+                    </li>
+                  {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                  <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if type_value %}&type={{ type_value }}{% endif %}{% if format_value %}&format={{ format_value }}{% endif %}{% if tag_value %}&tag={{ tag_value }}{% endif %}{% if city_value %}&city={{ city_value }}{% endif %}{% if pay_min %}&pay_min={{ pay_min }}{% endif %}{% if pay_max %}&pay_max={{ pay_max }}{% endif %}" aria-label="Следующая">
+                      <span aria-hidden="true">&raquo;</span>
+                    </a>
+                  </li>
+                {% else %}
+                  <li class="page-item disabled">
+                    <span class="page-link">&raquo;</span>
+                  </li>
+                {% endif %}
+              </ul>
+            </nav>
+            {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if user.is_authenticated and user.role == 'student' %}
+  <style>
+    #shareModal .btn-check:checked + .btn-outline-primary {
+      background-color: #60A2E2 !important;
+      border-color: #60A2E2 !important;
+      color: white !important;
+    }
+  </style>
+  <div class="modal fade" id="shareModal" tabindex="-1" aria-labelledby="shareModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header" style="background: #60A2E2; border-radius: 8px 8px 0 0;">
+          <h2 class="modal-title h5" id="shareModalLabel" style="color: white;">Поделиться вакансией</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted mb-2" id="shareModalOppTitle"></p>
+          <div class="btn-group w-100 mb-3" role="group">
+            <input type="radio" class="btn-check" name="shareMode" id="shareModeContact" value="contact" autocomplete="off" checked>
+            <label class="btn btn-outline-primary" for="shareModeContact" style="border-color: #60A2E2; color: #60A2E2;">Контакту</label>
+            <input type="radio" class="btn-check" name="shareMode" id="shareModeEmployer" value="employer" autocomplete="off">
+            <label class="btn btn-outline-primary" for="shareModeEmployer" style="border-color: #60A2E2; color: #60A2E2;">Работодателю</label>
+          </div>
+          <div id="sharePanelContact">
+            {% if share_contacts %}
+            <form method="post" action="{% url 'share_opportunity' %}">
+              {% csrf_token %}
+              <input type="hidden" name="opportunity_id" id="shareFormOppIdContact" value="">
+              <label class="form-label small">Кому из контактов</label>
+              <select name="to_user_id" class="form-select form-select-sm mb-2" required>
+                <option value="">Выберите</option>
+                {% for c in share_contacts %}
+                <option value="{{ c.id }}">{{ c.username }}{% if c.full_name %} — {{ c.full_name }}{% endif %}</option>
+                {% endfor %}
+              </select>
+              <label class="form-label small">Комментарий</label>
+              <textarea name="message" class="form-control form-control-sm mb-2" maxlength="500" rows="2" placeholder="Необязательно"></textarea>
+              <div class="text-center">
+                <button type="submit" class="btn btn-sm" style="background: #60A2E2; color: white; border: none;">Отправить</button>
+              </div>
+            </form>
+            {% else %}
+            <p class="small text-muted mb-0"><a href="{% url 'student_contacts' %}?tab=search">Добавьте контакты</a>, чтобы делиться вакансиями.</p>
+            {% endif %}
+          </div>
+          <div id="sharePanelEmployer" style="display:none;">
+            {% if share_contacts %}
+            <form method="post" action="{% url 'refer_student' %}">
+              {% csrf_token %}
+              <input type="hidden" name="opportunity_id" id="shareFormOppIdEmployer" value="">
+              <label class="form-label small">Какого студента рекомендуете</label>
+              <select name="referred_user_id" class="form-select form-select-sm mb-2" required>
+                <option value="">Выберите</option>
+                {% for c in share_contacts %}
+                <option value="{{ c.id }}">{{ c.username }}{% if c.full_name %} — {{ c.full_name }}{% endif %}</option>
+                {% endfor %}
+              </select>
+              <label class="form-label small">Комментарий работодателю</label>
+              <textarea name="note" class="form-control form-control-sm mb-2" maxlength="500" rows="2" placeholder="Почему этот кандидат подходит (необязательно)"></textarea>
+              <div class="text-center">
+                <button type="submit" class="btn btn-sm" style="background: #60A2E2; color: white; border: none;">Отправить</button>
+              </div>
+            </form>
+            {% else %}
+            <p class="small text-muted mb-0"><a href="{% url 'student_contacts' %}?tab=search">Добавьте контакты</a>, чтобы рекомендовать кандидатов.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('shareModal')?.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      if (!btn || !btn.classList.contains('share-open')) return;
+      const id = btn.getAttribute('data-opp-id');
+      const title = btn.getAttribute('data-opp-title') || '';
+      document.getElementById('shareModalOppTitle').textContent = title;
+      const c = document.getElementById('shareFormOppIdContact');
+      const e = document.getElementById('shareFormOppIdEmployer');
+      if (c) c.value = id;
+      if (e) e.value = id;
+    });
+    document.querySelectorAll('input[name="shareMode"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        const contact = document.getElementById('sharePanelContact');
+        const employer = document.getElementById('sharePanelEmployer');
+        if (!contact || !employer) return;
+        if (this.value === 'employer') {
+          contact.style.display = 'none';
+          employer.style.display = 'block';
+        } else {
+          contact.style.display = 'block';
+          employer.style.display = 'none';
+        }
+      });
+    });
+  </script>
+  {% endif %}
+
+  {{ items_json|json_script:"items-data" }}
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const GUEST_FAVORITES_KEY = 'trampoline_favorite_opportunity_ids';
+
+    function readGuestFavorites() {
+      try {
+        const raw = localStorage.getItem(GUEST_FAVORITES_KEY);
+        if (!raw) return [];
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr.map(Number).filter((n) => !Number.isNaN(n)) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeGuestFavorites(ids) {
+      localStorage.setItem(GUEST_FAVORITES_KEY, JSON.stringify(ids));
+    }
+
+    function colorByTypeGlobal(type) {
+      if (type === 'internship') return '#22C55E';
+      if (type === 'job') return '#2563EB';
+      if (type === 'event') return '#F59E0B';
+      if (type === 'mentor') return '#A855F7';
+      return '#111827';
+    }
+
+    function markerIconHtml(o, isFavorite) {
+      const color = colorByTypeGlobal(o.type);
+      const inner = isFavorite ? '★' : '●';
+      // Избранное: золотая обводка + лёгкое «ореоло», чтобы отличалось от обычного маркера по цвету типа
+      const border = isFavorite ? '3px solid #FBBF24' : '2px solid #ffffff';
+      const shadow = isFavorite
+        ? '0 0 0 2px rgba(255,255,255,0.95), 0 0 0 5px rgba(245, 158, 11, 0.55), 0 2px 8px rgba(0,0,0,0.35)'
+        : '0 2px 4px rgba(0,0,0,0.3)';
+      return `<div style="background: ${color}; color: white; border-radius: 50%; width: 25px; height: 25px; display: flex; align-items: center; justify-content: center; font-weight: bold; border: ${border}; box-shadow: ${shadow}; z-index: 1000;">${inner}</div>`;
+    }
+
+    // Глобальные переменные для функций
+    let USER_ID, USER_ROLE, favoriteOpportunities;
+    
+    // Глобальная функция для обновления карты
+    function updateMapMarkers() {
+      console.log('Updating map markers...');
+      
+      // Получаем карту по ее ID
+      const mapElement = document.getElementById('map');
+      if (!mapElement) {
+        console.error('Map element not found');
+        return;
+      }
+      
+      // Получаем экземпляр карты из глобальной переменной
+      const map = window.mapInstance;
+      if (!map) {
+        console.error('Map instance not found');
+        return;
+      }
+      
+      // Удаляем все существующие маркеры с карты
+      map.eachLayer(function(layer) {
+        if (layer instanceof L.Marker) {
+          map.removeLayer(layer);
+        }
+      });
+      
+      // Получаем актуальные данные о вакансиях
+      const items = JSON.parse(document.getElementById('items-data').textContent);
+      let parsedItems;
+      if (typeof items === 'string') {
+        parsedItems = JSON.parse(items);
+      } else {
+        parsedItems = items;
+      }
+      
+      function colorByType(type) {
+        return colorByTypeGlobal(type);
+      }
+      
+      function getTypeEmoji(type) {
+        if (type === 'internship') return '🎓';
+        if (type === 'job') return '💼';
+        if (type === 'event') return '📅';
+        if (type === 'mentor') return '👨‍🏫';
+        return '📍';
+      }
+
+      function salaryLineHtml(o) {
+        if (o.salary_min == null && o.salary_max == null) return '';
+        const fmt = (n) => (n == null ? '' : Number(n).toLocaleString('ru-RU'));
+        if (o.salary_min != null && o.salary_max != null) {
+          return `<div style="color: #0f766e; font-size: 12px; margin-bottom: 8px;">💰 ${fmt(o.salary_min)} – ${fmt(o.salary_max)} ₽</div>`;
+        }
+        if (o.salary_min != null) return `<div style="color: #0f766e; font-size: 12px; margin-bottom: 8px;">💰 от ${fmt(o.salary_min)} ₽</div>`;
+        return `<div style="color: #0f766e; font-size: 12px; margin-bottom: 8px;">💰 до ${fmt(o.salary_max)} ₽</div>`;
+      }
+
+      // Добавляем маркеры заново с обновленным статусом избранного
+      if (Array.isArray(parsedItems)) {
+        parsedItems.forEach((o) => {
+          if (o.lat == null || o.lng == null) {
+            return;
+          }
+
+          const isFavorite = favoriteOpportunities.includes(o.id);
+          const color = colorByType(o.type);
+          
+          const icon = L.divIcon({
+            html: markerIconHtml(o, isFavorite),
+            className: '',
+            iconSize: [25, 25],
+            iconAnchor: [12, 12],
+            popupAnchor: [0, -12]
+          });
+          
+          try {
+            const marker = L.marker([o.lat, o.lng], { icon: icon });
+            marker.addTo(map);
+            
+            // Формируем теги для отображения
+            const tagsHtml = o.tags && o.tags.length > 0 
+              ? `<div style="margin-top: 8px;">${o.tags.map(tag => `<span style="background: #f3f4f6; color: #374151; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px;">${tag}</span>`).join('')}</div>`
+              : '';
+
+            // Формируем информацию о формате работы
+            const formatText = o.format === 'office' ? 'Офис' : 
+                              o.format === 'remote' ? 'Удаленно' : 
+                              o.format === 'hybrid' ? 'Гибрид' : o.format;
+
+            marker.bindPopup(`
+              <div style="min-width: 280px; max-width: 320px;">
+                <div style="display: flex; align-items: start; gap: 12px;">
+                  <div style="font-size: 24px;">${getTypeEmoji(o.type)}</div>
+                  <div style="flex: 1;">
+                    <div style="font-weight: 600; font-size: 16px; margin-bottom: 6px; color: #111827;">${o.title}</div>
+                    <div style="color: #6b7280; font-size: 14px; margin-bottom: 4px;">
+                      <strong>${o.company}</strong> • ${o.city}
+                    </div>
+                    <div style="color: #6b7280; font-size: 13px; margin-bottom: 8px;">
+                      <span style="background: ${color}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 500;">
+                        ${o.type === 'internship' ? 'Стажировка' : 
+                          o.type === 'job' ? 'Вакансия' : 
+                          o.type === 'event' ? 'Мероприятие' : 'Менторство'}
+                      </span>
+                      <span style="background: #f3f4f6; color: #374151; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 4px;">
+                        ${formatText}
+                      </span>
+                    </div>
+                    ${o.deadline ? `<div style="color: #dc2626; font-size: 12px; margin-bottom: 8px;">📅 Дедлайн: ${o.deadline}</div>` : ''}
+                    ${salaryLineHtml(o)}
+                    ${isFavorite ? '<div style="color: #dc2626; font-size: 12px; margin-bottom: 8px; font-weight: 500;">⭐ В избранном</div>' : ''}
+                    ${o.company_rating_avg ? `<div style="color: #64748b; font-size: 12px; margin-bottom: 8px;">Рейтинг компании: ${o.company_rating_avg} из 5 (${o.company_rating_count} оценок)</div>` : ''}
+                    ${tagsHtml}
+                    <div style="margin-top: 12px; padding-top: 8px; border-top: 1px solid #e5e7eb;">
+                      <a href="/opportunities/${o.id}/" style="background: #2563eb; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 13px; display: inline-block;">
+                        Подробнее
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `, {
+              maxWidth: 320,
+              className: 'custom-popup'
+            });
+          } catch (error) {
+            console.error('Error creating marker:', error);
+          }
+        });
+      }
+      
+      console.log('Map markers updated successfully');
+    }
+    
+    // Глобальная функция для избранного
+    async function toggleFavorite(opportunityId) {
+      const id = Number(opportunityId);
+
+      if (USER_ROLE === 'guest') {
+        let idx = favoriteOpportunities.indexOf(id);
+        if (idx === -1) {
+          favoriteOpportunities.push(id);
+        } else {
+          favoriteOpportunities.splice(idx, 1);
+        }
+        writeGuestFavorites(favoriteOpportunities);
+        if (window.trampolineRefreshGuestFavBadge) window.trampolineRefreshGuestFavBadge();
+        const button = document.querySelector(`button[onclick="toggleFavorite(${opportunityId})"]`);
+        if (button) {
+          if (favoriteOpportunities.includes(id)) {
+            button.classList.remove('btn-outline-warning');
+            button.classList.add('btn-warning');
+            button.title = 'Убрать из избранного';
+          } else {
+            button.classList.remove('btn-warning');
+            button.classList.add('btn-outline-warning');
+            button.title = 'Добавить в избранное';
+          }
+        }
+        updateMapMarkers();
+        return;
+      }
+
+      if (USER_ROLE !== 'student') {
+        console.log('Not a student: ' + USER_ROLE);
+        return;
+      }
+      
+      try {
+        const response = await fetch(`/api/favorites/toggle/${opportunityId}/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Toggle favorite response:', data);
+          
+          // Обновляем локальный список
+          const index = favoriteOpportunities.indexOf(opportunityId);
+          if (data.is_favorite && index === -1) {
+            favoriteOpportunities.push(opportunityId);
+          } else if (!data.is_favorite && index > -1) {
+            favoriteOpportunities.splice(index, 1);
+          }
+          
+          // Обновляем цвет кнопки
+          const button = document.querySelector(`button[onclick="toggleFavorite(${opportunityId})"]`);
+          if (button) {
+            if (data.is_favorite) {
+              button.classList.remove('btn-outline-warning');
+              button.classList.add('btn-warning');
+              button.title = 'Убрать из избранного';
+            } else {
+              button.classList.remove('btn-warning');
+              button.classList.add('btn-outline-warning');
+              button.title = 'Добавить в избранное';
+            }
+          }
+          
+          // Обновляем маркеры на карте
+          updateMapMarkers();
+        } else {
+          console.error('Failed to toggle favorite:', response.status, response.statusText);
+        }
+      } catch (error) {
+        console.error('Error toggling favorite:', error);
+      }
+    }
+    
+    // Глобальная функция для очистки избранного
+    async function clearFavorites() {
+      if (USER_ROLE === 'guest') {
+        favoriteOpportunities = [];
+        writeGuestFavorites([]);
+        if (window.trampolineRefreshGuestFavBadge) window.trampolineRefreshGuestFavBadge();
+        document.querySelectorAll('button[onclick^="toggleFavorite"]').forEach((btn) => {
+          btn.classList.remove('btn-warning');
+          btn.classList.add('btn-outline-warning');
+          btn.title = 'Добавить в избранное';
+        });
+        updateMapMarkers();
+        return;
+      }
+      if (USER_ROLE !== 'student') return;
+      
+      try {
+        const response = await fetch('/api/favorites/clear/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Clear favorites response:', data);
+          favoriteOpportunities = [];
+          updateMapMarkers();
+          location.reload(); // Перезагрузка страницы для обновления интерфейса
+        }
+      } catch (error) {
+        console.error('Error clearing favorites:', error);
+      }
+    }
+
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      // Получаем данные пользователя с отладкой
+      const container = document.querySelector('[data-user-role]');
+      console.log('Container found:', container);
+      console.log('Container dataset:', container ? container.dataset : 'No container');
+      
+      if (container) {
+        USER_ID = parseInt(container.dataset.userId);
+        USER_ROLE = container.dataset.userRole;
+        if (USER_ROLE === 'guest') {
+          favoriteOpportunities = readGuestFavorites();
+        } else {
+          favoriteOpportunities = JSON.parse(container.dataset.favorites || '[]');
+        }
+        
+        console.log('User data loaded:', { USER_ID, USER_ROLE, favoriteOpportunities });
+        
+        // Сохраняем в глобальные переменные для доступа из функций
+        window.USER_ID = USER_ID;
+        window.USER_ROLE = USER_ROLE;
+        window.favoriteOpportunities = favoriteOpportunities;
+      } else {
+        console.error('Container with data-user-role not found!');
+      }
+      
+      const map = L.map('map').setView([55.75, 37.61], 5);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+      
+      // Сохраняем экземпляр карты в глобальную переменную
+      window.mapInstance = map;
+
+      const items = JSON.parse(document.getElementById('items-data').textContent);
+      
+      // Проверяем что items это массив, если нет - парсим еще раз
+      let parsedItems;
+      if (typeof items === 'string') {
+        parsedItems = JSON.parse(items);
+      } else {
+        parsedItems = items;
+      }
+      
+      function colorByType(type) {
+        return colorByTypeGlobal(type);
+      }
+      
+      function getTypeEmoji(type) {
+        if (type === 'internship') return '🎓';
+        if (type === 'job') return '💼';
+        if (type === 'event') return '📅';
+        if (type === 'mentor') return '👨‍🏫';
+        return '📍';
+      }
+
+      function salaryLineHtml(o) {
+        if (o.salary_min == null && o.salary_max == null) return '';
+        const fmt = (n) => (n == null ? '' : Number(n).toLocaleString('ru-RU'));
+        if (o.salary_min != null && o.salary_max != null) {
+          return `<div style="color: #0f766e; font-size: 12px; margin-bottom: 8px;">💰 ${fmt(o.salary_min)} – ${fmt(o.salary_max)} ₽</div>`;
+        }
+        if (o.salary_min != null) return `<div style="color: #0f766e; font-size: 12px; margin-bottom: 8px;">💰 от ${fmt(o.salary_min)} ₽</div>`;
+        return `<div style="color: #0f766e; font-size: 12px; margin-bottom: 8px;">💰 до ${fmt(o.salary_max)} ₽</div>`;
+      }
+
+      // Обновляем состояние кнопок избранного при загрузке
+      favoriteOpportunities.forEach(opportunityId => {
+        const button = document.querySelector(`button[onclick="toggleFavorite(${opportunityId})"]`);
+        if (button) {
+          button.classList.remove('btn-outline-warning');
+          button.classList.add('btn-warning');
+          button.title = 'Убрать из избранного';
+        }
+      });
+
+      if (Array.isArray(parsedItems)) {
+        parsedItems.forEach((o, index) => {
+          if (o.lat == null || o.lng == null) {
+            return; // Пропускаем вакансии без координат
+          }
+
+          const isFavorite = favoriteOpportunities.includes(o.id);
+          const color = colorByType(o.type);
+          
+          const icon = L.divIcon({
+            html: markerIconHtml(o, isFavorite),
+            className: '',
+            iconSize: [25, 25],
+            iconAnchor: [12, 12],
+            popupAnchor: [0, -12]
+          });
+          
+          try {
+            const marker = L.marker([o.lat, o.lng], { icon: icon });
+            marker.addTo(map);
+            
+            // Формируем теги для отображения
+            const tagsHtml = o.tags && o.tags.length > 0 
+              ? `<div style="margin-top: 8px;">${o.tags.map(tag => `<span style="background: #f3f4f6; color: #374151; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px;">${tag}</span>`).join('')}</div>`
+              : '';
+
+            // Формируем информацию о формате работы
+            const formatText = o.format === 'office' ? 'Офис' : 
+                              o.format === 'remote' ? 'Удаленно' : 
+                              o.format === 'hybrid' ? 'Гибрид' : o.format;
+
+            marker.bindPopup(`
+              <div style="min-width: 280px; max-width: 320px;">
+                <div style="display: flex; align-items: start; gap: 12px;">
+                  <div style="font-size: 24px;">${getTypeEmoji(o.type)}</div>
+                  <div style="flex: 1;">
+                    <div style="font-weight: 600; font-size: 16px; margin-bottom: 6px; color: #111827;">${o.title}</div>
+                    <div style="color: #6b7280; font-size: 14px; margin-bottom: 4px;">
+                      <strong>${o.company}</strong> • ${o.city}
+                    </div>
+                    <div style="color: #6b7280; font-size: 13px; margin-bottom: 8px;">
+                      <span style="background: ${color}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 500;">
+                        ${o.type === 'internship' ? 'Стажировка' : 
+                          o.type === 'job' ? 'Вакансия' : 
+                          o.type === 'event' ? 'Мероприятие' : 'Менторство'}
+                      </span>
+                      <span style="background: #f3f4f6; color: #374151; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 4px;">
+                        ${formatText}
+                      </span>
+                    </div>
+                    ${o.deadline ? `<div style="color: #dc2626; font-size: 12px; margin-bottom: 8px;">📅 Дедлайн: ${o.deadline}</div>` : ''}
+                    ${salaryLineHtml(o)}
+                    ${isFavorite ? '<div style="color: #dc2626; font-size: 12px; margin-bottom: 8px; font-weight: 500;">⭐ В избранном</div>' : ''}
+                    ${o.company_rating_avg ? `<div style="color: #64748b; font-size: 12px; margin-bottom: 8px;">Рейтинг компании: ${o.company_rating_avg} из 5 (${o.company_rating_count} оценок)</div>` : ''}
+                    ${tagsHtml}
+                    <div style="margin-top: 12px; padding-top: 8px; border-top: 1px solid #e5e7eb;">
+                      <a href="/opportunities/${o.id}/" style="background: #2563eb; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 13px; display: inline-block;">
+                        Подробнее
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `, {
+              maxWidth: 320,
+              className: 'custom-popup'
+            });
+          } catch (error) {
+            console.error('Error creating marker:', error);
+          }
+        });
+      }
+    }); // Закрываем DOMContentLoaded
+  </script>
+  <style>
+    .badge-internship { background-color: #22C55E; color: white; }
+    .badge-job { background-color: #2563EB; color: white; }
+    .badge-event { background-color: #F59E0B; color: white; }
+    .badge-mentor { background-color: #A855F7; color: white; }
+  </style>
+  
+  <style>
+    /* Временно убираем все стили для карты */
+    .custom-popup .leaflet-popup-content-wrapper {
+      /* border-radius: 12px; */
+      /* box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); */
+    }
+    
+    .custom-popup .leaflet-popup-content {
+      /* margin: 0; */
+      /* font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; */
+    }
+    
+    .custom-popup .leaflet-popup-close-button {
+      /* color: #6b7280; */
+      /* font-size: 20px; */
+      /* padding: 4px 8px; */
+    }
+    
+    .custom-popup .leaflet-popup-close-button:hover {
+      /* color: #374151; */
+    }
+  </style>
+  
+  <style>
+    #map {
+      height: 400px;
+      max-height: 600px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    @media (max-width: 991px) {
+      #map {
+        height: 300px;
+        max-height: 400px;
+      }
+    }
+    
+    @media (max-width: 767px) {
+      #map {
+        height: 250px;
+        max-height: 300px;
+      }
+    }
+  </style>
+{% endblock %}
+</body>
+</html>
